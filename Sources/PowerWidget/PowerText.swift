@@ -1,6 +1,6 @@
 import Foundation
 
-/// Wording shared by the widget and the menu bar panel.
+/// Wording for the menu bar panel.
 extension PowerReading {
     static func format(_ watts: Double?) -> String {
         watts.map { String(format: "%.1f W", $0) } ?? "–"
@@ -12,12 +12,6 @@ extension PowerReading {
     }
 
     var isBatteryDischarging: Bool { (batteryWatts ?? 0) >= 0.1 }
-
-    var batteryLabel: String {
-        let percent = batteryPercent.map { " (\($0)%)" } ?? ""
-        guard let batteryWatts, abs(batteryWatts) >= 0.1 else { return "Battery idle" + percent }
-        return (isBatteryDischarging ? "From battery" : "Into battery") + percent
-    }
 
     var batteryText: String { Self.format(batteryWatts.map(abs)) }
 

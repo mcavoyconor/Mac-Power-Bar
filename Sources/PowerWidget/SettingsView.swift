@@ -30,7 +30,7 @@ struct SettingsView: View {
         .navigationTitle("Settings")
         // Blends the title bar into the window.
         .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
-        .background(SpaceBehavior.currentSpace)
+        .background(SpaceBehavior())
         .background(CenteredWindow())
     }
 }

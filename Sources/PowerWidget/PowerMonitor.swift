@@ -1,7 +1,7 @@
 import Foundation
 
-/// Takes readings at the chosen interval and shares them with the widget and
-/// the menu bar.
+/// Takes readings at the chosen interval and shares them with the menu bar item
+/// and its panel.
 @MainActor
 final class PowerMonitor: ObservableObject {
     static let intervalChoices: [Double] = [1, 2, 5, 10, 30]
@@ -25,8 +25,8 @@ final class PowerMonitor: ObservableObject {
     private var timer: Timer?
 
     init() {
-        // Without this, macOS slows the timer down (App Nap) once the widget is
-        // hidden, and the menu bar would go stale. The Mac can still sleep.
+        // Without this, macOS slows the timer down (App Nap), because the app has
+        // no open windows, and the menu bar would go stale. The Mac can still sleep.
         activity = ProcessInfo.processInfo.beginActivity(
             options: .userInitiatedAllowingIdleSystemSleep, reason: "Showing live power readings")
 

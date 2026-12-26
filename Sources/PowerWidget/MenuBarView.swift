@@ -19,26 +19,15 @@ struct MenuBarLabel: View {
 struct MenuBarPanel: View {
     /// Not observed: that would redraw the graphs even while the panel is closed.
     let monitor: PowerMonitor
-    let isWidgetVisible: Bool
     @AppStorage(GraphVisibility.powerKey) private var showsPowerGraph = true
     @AppStorage(GraphVisibility.batteryKey) private var showsBatteryGraph = true
     @State private var isOpen = false
     @State private var reading = PowerReading()
     @State private var history = PowerHistory()
-    @Environment(\.openWindow) private var openWindow
-    @Environment(\.dismissWindow) private var dismissWindow
     @Environment(\.openSettings) private var openSettings
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text("Floating Widget").fontWeight(.semibold)
-                Spacer()
-                Toggle("Floating Widget", isOn: widgetBinding)
-                    .toggleStyle(.switch)
-                    .labelsHidden()
-            }
-            Divider()
             // On battery, the Mac uses exactly what the battery supplies, so the
             // battery row covers both.
             if reading.isPluggedIn {
@@ -89,18 +78,6 @@ struct MenuBarPanel: View {
     private func show(_ newReading: PowerReading) {
         reading = newReading
         history = monitor.history
-    }
-
-    private var widgetBinding: Binding<Bool> {
-        Binding {
-            isWidgetVisible
-        } set: { show in
-            if show {
-                openWindow(id: PowerWidgetApp.widgetID)
-            } else {
-                dismissWindow(id: PowerWidgetApp.widgetID)
-            }
-        }
     }
 }
 

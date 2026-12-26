@@ -1,6 +1,6 @@
 #!/bin/bash
 # Builds "build/Power Widget.app".
-#   ./build.sh run      also quits the running widget and opens the new build
+#   ./build.sh run      also quits the running copy and opens the new build
 #   ./build.sh install  also copies it to /Applications
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -29,6 +29,7 @@ cat > "$app/Contents/Info.plist" <<'PLIST'
     <key>CFBundleShortVersionString</key><string>1.0</string>
     <key>CFBundleVersion</key><string>1</string>
     <key>LSMinimumSystemVersion</key><string>15.0</string>
+    <key>LSUIElement</key><true/>
     <key>NSHighResolutionCapable</key><true/>
 </dict>
 </plist>

@@ -2,7 +2,7 @@
     "version": "2.0.0",
     "tasks": [
         {
-            "label": "Build and run widget",
+            "label": "Build and run app",
             "type": "shell",
             "command": "./build.sh run",
             "group": { "kind": "build", "isDefault": true },
