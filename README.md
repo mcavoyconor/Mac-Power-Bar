@@ -1,8 +1,8 @@
 # Mac Power Widget
 
 A small floating window that shows how many watts your Mac is drawing from its
-charger, updated every second. It also shows the charger's rated maximum, what
-the Mac is using, and what is going into or out of the battery.
+charger, updated live. It also shows the charger's rated maximum, what the Mac is
+using, and what is going into or out of the battery.
 
 Needs macOS 15 or later, an Apple silicon MacBook, and the Xcode Command Line Tools.
 
@@ -17,8 +17,11 @@ on top of other windows, on every Space and over full-screen apps.
 
 The menu bar shows live watts too: charger power with a bolt when plugged in,
 otherwise what the Mac is using from its battery. Click it for a panel with the
-full details, a switch for the floating widget, and **Quit Power Widget**. Closing
-the widget only hides it, so quit from the panel to stop the app.
+full details, a switch for the floating widget, **Settings…** and **Quit Power
+Widget**. Closing the widget only hides it, so quit from the panel to stop the app.
+
+In Settings you can choose how often the watts update, from every second (the
+default) to every 30 seconds. Longer gaps use less power.
 
 ## Develop in VS Code
 
@@ -35,6 +38,6 @@ the widget only hides it, so quit from the panel to stop the app.
   includes conversion losses.
 - `PowerReader.swift` combines those with the charger's rating and the battery
   level from IOKit.
-- `PowerMonitor.swift` takes a reading every second and shares it with
+- `PowerMonitor.swift` takes readings at the chosen interval and shares them with
   `WidgetView.swift` (the window) and `MenuBarView.swift` (the menu bar item and
   its panel). `PowerText.swift` holds the wording they share.

@@ -20,7 +20,7 @@ struct WidgetView: View {
         .padding(.bottom, 14)
         .frame(width: 230)
         .background(.regularMaterial)
-        .background(ShowOnAllSpaces())
+        .background(SpaceBehavior.everywhere)
     }
 
     private var header: some View {

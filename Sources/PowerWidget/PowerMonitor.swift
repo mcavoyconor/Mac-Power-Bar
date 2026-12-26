@@ -1,9 +1,21 @@
 import Foundation
 
-/// Takes a reading every second and shares it with the widget and the menu bar.
+/// Takes readings at the chosen interval and shares them with the widget and
+/// the menu bar.
 @MainActor
 final class PowerMonitor: ObservableObject {
+    static let intervalChoices: [Double] = [1, 2, 5, 10, 30]
+    private static let intervalKey = "updateInterval"
+
     @Published private(set) var reading = PowerReading()
+
+    /// Seconds between readings. Remembered between launches.
+    @Published var interval: Double {
+        didSet {
+            UserDefaults.standard.set(interval, forKey: Self.intervalKey)
+            startTimer()
+        }
+    }
 
     private let reader = PowerReader()
     private let activity: any NSObjectProtocol
@@ -15,13 +27,23 @@ final class PowerMonitor: ObservableObject {
         activity = ProcessInfo.processInfo.beginActivity(
             options: .userInitiatedAllowingIdleSystemSleep, reason: "Showing live power readings")
 
+        let saved = UserDefaults.standard.double(forKey: Self.intervalKey)
+        interval = Self.intervalChoices.contains(saved) ? saved : 1
+        startTimer()
+    }
+
+    func refresh() {
         reading = reader.read()
-        let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated {
-                guard let self else { return }
-                self.reading = self.reader.read()
-            }
+    }
+
+    private func startTimer() {
+        timer?.invalidate()
+        refresh()
+        let timer = Timer(timeInterval: interval, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.refresh() }
         }
+        // A little leeway lets macOS group wake-ups, which saves power.
+        timer.tolerance = interval / 10
         // `.common` keeps readings coming while a menu is open.
         RunLoop.main.add(timer, forMode: .common)
         self.timer = timer

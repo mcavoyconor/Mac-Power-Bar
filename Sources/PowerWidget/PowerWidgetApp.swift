@@ -27,6 +27,10 @@ struct PowerWidgetApp: App {
             MenuBarLabel(monitor: monitor)
         }
         .menuBarExtraStyle(.window)
+
+        Settings {
+            SettingsView(monitor: monitor)
+        }
     }
 }
 

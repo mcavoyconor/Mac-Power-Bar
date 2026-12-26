@@ -21,6 +21,7 @@ struct MenuBarPanel: View {
     let isWidgetVisible: Bool
     @Environment(\.openWindow) private var openWindow
     @Environment(\.dismissWindow) private var dismissWindow
+    @Environment(\.openSettings) private var openSettings
 
     var body: some View {
         let reading = monitor.reading
@@ -52,12 +53,21 @@ struct MenuBarPanel: View {
                      title: "Mac is using",
                      value: PowerReading.format(reading.systemWatts))
             Divider()
-            PanelButton(title: "Quit Power Widget") { NSApplication.shared.terminate(nil) }
+            VStack(spacing: 0) {
+                PanelButton(title: "Settings…") {
+                    // Bring the app forward, or the window can open behind others.
+                    NSApplication.shared.activate()
+                    openSettings()
+                }
+                PanelButton(title: "Quit Power Widget") { NSApplication.shared.terminate(nil) }
+            }
         }
         .padding(.horizontal, 14)
         .padding(.top, 12)
         .padding(.bottom, 8)
         .frame(width: 308)
+        // With a long update time the last reading could be stale.
+        .onAppear { monitor.refresh() }
     }
 
     private var widgetBinding: Binding<Bool> {
