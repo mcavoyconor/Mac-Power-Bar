@@ -22,6 +22,26 @@ extension PowerReading {
     var batteryText: String { Self.format(batteryWatts.map(abs)) }
 }
 
+extension PowerReading.BatteryTime {
+    var summary: String {
+        switch self {
+        case .untilEmpty(let minutes?): Self.format(minutes) + " left"
+        case .untilFull(let minutes?): Self.format(minutes) + " to full"
+        case .untilEmpty(nil): "Calculating time left…"
+        case .untilFull(nil): "Calculating time to full…"
+        case .full: "Fully charged"
+        }
+    }
+
+    private static func format(_ minutes: Int) -> String {
+        switch (minutes / 60, minutes % 60) {
+        case (0, let minutes): "\(minutes) min"
+        case (let hours, 0): "\(hours) h"
+        case (let hours, let minutes): "\(hours) h \(minutes) min"
+        }
+    }
+}
+
 extension PowerReading.Adapter {
     var summary: String {
         var text = "of \(ratedWatts) W max"

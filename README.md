@@ -20,6 +20,9 @@ otherwise what the Mac is using from its battery. Click it for a panel with the
 full details, a switch for the floating widget, **Settings…** and **Quit Power
 Widget**. Closing the widget only hides it, so quit from the panel to stop the app.
 
+The panel also shows time left on battery, or time to full while charging. This is
+macOS's own estimate, so it shifts as your power use changes.
+
 In Settings you can choose how often the watts update, from every second (the
 default) to every 30 seconds. Longer gaps use less power.
 

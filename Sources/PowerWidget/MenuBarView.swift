@@ -45,6 +45,7 @@ struct MenuBarPanel: View {
             PowerRow(icon: "battery.100percent",
                      isSource: reading.isBatteryDischarging,
                      title: reading.batteryLabel,
+                     detail: reading.batteryTime?.summary,
                      value: reading.batteryText)
             Divider()
             sectionTitle("Mac")

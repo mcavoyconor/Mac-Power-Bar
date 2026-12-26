@@ -10,6 +10,7 @@ struct PowerReading {
     /// Power leaving the battery. Negative while the battery is charging.
     var batteryWatts: Double?
     var batteryPercent: Int?
+    var batteryTime: BatteryTime?
     var adapter: Adapter?
 
     /// Power the whole Mac is using: whatever comes from the charger and the
@@ -20,6 +21,14 @@ struct PowerReading {
         guard let batteryWatts else { return nil }
         guard isPluggedIn else { return max(batteryWatts, 0) }
         return chargerWatts.map { max($0 + batteryWatts, 0) }
+    }
+
+    /// macOS's own estimate. Minutes are nil while it is still working one out,
+    /// which takes a little while after plugging in or unplugging.
+    enum BatteryTime {
+        case untilEmpty(minutes: Int?)
+        case untilFull(minutes: Int?)
+        case full
     }
 
     /// What the charger negotiated with the Mac: its limit, not its live output.
@@ -49,12 +58,40 @@ final class PowerReader {
         reading.isPluggedIn = property("ExternalConnected") ?? false
         reading.batteryPercent = property("CurrentCapacity")
         reading.batteryWatts = smc?.readFloat("PPBR")
+        reading.batteryTime = readBatteryTime()
 
         if reading.isPluggedIn {
             reading.chargerWatts = smc?.readFloat("PDTR")
             reading.adapter = readAdapter()
         }
         return reading
+    }
+
+    private func readBatteryTime() -> PowerReading.BatteryTime? {
+        guard let info = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
+              let sources = IOPSCopyPowerSourcesList(info)?.takeRetainedValue() as? [CFTypeRef]
+        else { return nil }
+
+        for source in sources {
+            guard let details = IOPSGetPowerSourceDescription(info, source)?.takeUnretainedValue() as? [String: Any],
+                  details[kIOPSTypeKey] as? String == kIOPSInternalBatteryType
+            else { continue }
+
+            // macOS reports -1 while it is still calculating.
+            func minutes(_ key: String) -> Int? {
+                (details[key] as? Int).flatMap { $0 >= 0 ? $0 : nil }
+            }
+
+            if details[kIOPSPowerSourceStateKey] as? String == kIOPSBatteryPowerValue {
+                return .untilEmpty(minutes: minutes(kIOPSTimeToEmptyKey))
+            }
+            if details[kIOPSIsChargedKey] as? Bool == true { return .full }
+            if details[kIOPSIsChargingKey] as? Bool == true {
+                return .untilFull(minutes: minutes(kIOPSTimeToFullChargeKey))
+            }
+            return nil // Plugged in but not charging, such as at a charge limit.
+        }
+        return nil
     }
 
     private func readAdapter() -> PowerReading.Adapter? {
