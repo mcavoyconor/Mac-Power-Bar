@@ -2,8 +2,23 @@
 # Builds "Power Widget.app" in ~/Library/Caches/Power Widget Build.
 #   ./build.sh run      also quits the running copy and opens the new build
 #   ./build.sh install  also copies it to /Applications, and reopens it if it was running
+#   ./build.sh test     only runs the tests
 set -euo pipefail
 cd "$(dirname "$0")"
+
+if [[ "${1:-}" == "test" ]]; then
+    # The Command Line Tools include Swift Testing, but "swift test" only looks
+    # for it where Xcode keeps it.
+    flags=()
+    tools="$(xcode-select -p)/Library/Developer"
+    if [[ -d "$tools/Frameworks/Testing.framework" ]]; then
+        flags=(-Xswiftc -F -Xswiftc "$tools/Frameworks"
+               -Xlinker -F -Xlinker "$tools/Frameworks"
+               -Xlinker -rpath -Xlinker "$tools/Frameworks"
+               -Xlinker -rpath -Xlinker "$tools/usr/lib")
+    fi
+    exec swift test ${flags[@]+"${flags[@]}"}
+fi
 
 name="Power Widget.app"
 

@@ -5,6 +5,7 @@ let package = Package(
     name: "PowerWidget",
     platforms: [.macOS(.v15)],
     targets: [
-        .executableTarget(name: "PowerWidget")
+        .executableTarget(name: "PowerWidget"),
+        .testTarget(name: "PowerWidgetTests", dependencies: ["PowerWidget"])
     ]
 )

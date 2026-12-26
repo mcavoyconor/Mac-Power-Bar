@@ -52,6 +52,7 @@ AirPod.
 - **Cmd+Shift+B** rebuilds the app and reopens it with your changes.
 - **F5** runs it in the debugger, with breakpoints. This needs the Swift
   extension. Close any other copy of the app first.
+- `./build.sh test` in the terminal runs the tests.
 
 ## How it works
 
