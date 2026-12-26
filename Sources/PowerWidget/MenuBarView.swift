@@ -21,6 +21,7 @@ struct MenuBarPanel: View {
     let monitor: PowerMonitor
     @AppStorage(GraphVisibility.powerKey) private var showsPowerGraph = true
     @AppStorage(GraphVisibility.batteryKey) private var showsBatteryGraph = true
+    @AppStorage(DeviceRings.visibilityKey) private var showsDevices = true
     @State private var isOpen = false
     @State private var reading = PowerReading()
     @State private var history = PowerHistory()
@@ -54,7 +55,7 @@ struct MenuBarPanel: View {
                 HistoryGraphs(history: history)
                 Divider()
             }
-            if !devices.isEmpty {
+            if showsDevices && !devices.isEmpty {
                 Text("Devices").font(.callout.weight(.semibold)).foregroundStyle(.secondary)
                 DeviceRings(devices: devices)
                 Divider()

@@ -5,6 +5,7 @@ struct SettingsView: View {
     @AppStorage(GraphRange.storageKey) private var graphRange = GraphRange.tenMinutes
     @AppStorage(GraphVisibility.powerKey) private var showsPowerGraph = true
     @AppStorage(GraphVisibility.batteryKey) private var showsBatteryGraph = true
+    @AppStorage(DeviceRings.visibilityKey) private var showsDevices = true
 
     var body: some View {
         Form {
@@ -21,6 +22,7 @@ struct SettingsView: View {
                 }
             }
             .disabled(!showsPowerGraph && !showsBatteryGraph)
+            Toggle("Devices", isOn: $showsDevices)
         }
         .pickerStyle(.menu)
         .formStyle(.grouped)

@@ -2,6 +2,9 @@ import SwiftUI
 
 /// A ring for each accessory's battery, up to four across.
 struct DeviceRings: View {
+    /// Whether they are shown. Chosen in Settings.
+    static let visibilityKey = "showDevices"
+
     let devices: [DeviceBattery]
 
     var body: some View {

@@ -45,7 +45,7 @@ after a day or two.
 Rings show the battery levels of AirPods, their case, Magic Mouse, Magic Keyboard
 and other accessories that macOS reports. A ring turns red at 20% or below, and a
 bolt means it is charging. Point at one for its full name and the level of each
-AirPod.
+AirPod. You can turn them off in Settings.
 
 ## Develop in VS Code
 
