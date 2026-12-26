@@ -31,6 +31,7 @@ struct PowerWidgetApp: App {
         Settings {
             SettingsView(monitor: monitor)
         }
+        .windowLevel(.floating) // Otherwise the floating widget can cover it.
     }
 }
 

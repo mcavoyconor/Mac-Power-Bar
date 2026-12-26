@@ -8,6 +8,8 @@ final class PowerMonitor: ObservableObject {
     private static let intervalKey = "updateInterval"
 
     @Published private(set) var reading = PowerReading()
+    /// Not published itself: it only ever changes along with `reading`.
+    private(set) var history = PowerHistory()
 
     /// Seconds between readings. Remembered between launches.
     @Published var interval: Double {
@@ -33,7 +35,11 @@ final class PowerMonitor: ObservableObject {
     }
 
     func refresh() {
-        reading = reader.read()
+        let newReading = reader.read()
+        if let watts = newReading.systemWatts {
+            history.add(PowerSample(date: Date(), watts: watts))
+        }
+        reading = newReading
     }
 
     private func startTimer() {

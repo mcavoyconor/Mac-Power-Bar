@@ -2,6 +2,7 @@ import SwiftUI
 
 struct SettingsView: View {
     @ObservedObject var monitor: PowerMonitor
+    @AppStorage(GraphRange.storageKey) private var graphRange = GraphRange.tenMinutes
 
     var body: some View {
         Form {
@@ -10,8 +11,13 @@ struct SettingsView: View {
                     Text(seconds == 1 ? "1 second" : "\(Int(seconds)) seconds").tag(seconds)
                 }
             }
-            .pickerStyle(.menu)
+            Picker("Graph shows last", selection: $graphRange) {
+                ForEach(GraphRange.allCases, id: \.self) { range in
+                    Text(range.name).tag(range)
+                }
+            }
         }
+        .pickerStyle(.menu)
         .formStyle(.grouped)
         .scrollDisabled(true)
         .frame(width: 300)
@@ -20,5 +26,21 @@ struct SettingsView: View {
         // Blends the title bar into the window.
         .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
         .background(SpaceBehavior.currentSpace)
+        .background(CenteredWindow())
+    }
+}
+
+/// Opens the window in the middle of the screen. Left to itself, macOS puts it
+/// back where it was last, which can be underneath the menu bar panel.
+private struct CenteredWindow: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSView { CenteringView() }
+    func updateNSView(_ view: NSView, context: Context) {}
+
+    private final class CenteringView: NSView {
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            // Wait until macOS has restored the old position, then replace it.
+            DispatchQueue.main.async { [weak self] in self?.window?.center() }
+        }
     }
 }

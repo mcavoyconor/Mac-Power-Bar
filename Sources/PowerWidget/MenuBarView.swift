@@ -53,6 +53,7 @@ struct MenuBarPanel: View {
                      isSource: false,
                      title: "Mac is using",
                      value: PowerReading.format(reading.systemWatts))
+            PowerGraph(history: monitor.history)
             Divider()
             VStack(spacing: 0) {
                 PanelButton(title: "Settings…") {
