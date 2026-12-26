@@ -24,7 +24,11 @@ extension PowerReading {
         // macOS's estimate doesn't allow for a charger that can't keep up.
         if isBatteryDraining { return "Draining" }
         var isCharging = (batteryWatts ?? 0) <= -0.1
-        if case .untilFull = batteryTime { isCharging = true }
+        switch batteryTime {
+        case .atLimit(let percent): return "Charged to \(percent)% limit"
+        case .untilFull, .untilLimit: isCharging = true
+        default: break
+        }
         let state = isCharging ? "Charging" : "Not charging"
         return [state, batteryTime?.summary].compactMap { $0 }.joined(separator: " · ")
     }
@@ -47,6 +51,9 @@ extension PowerReading.BatteryTime {
         case .untilEmpty(nil): "Calculating time left…"
         case .untilFull(nil): "Calculating time to full…"
         case .full: "Fully charged"
+        case .untilLimit(let percent, let minutes?): Self.format(minutes) + " to \(percent)%"
+        case .untilLimit(let percent, nil): "Calculating time to \(percent)%…"
+        case .atLimit(let percent): "Charged to \(percent)% limit"
         }
     }
 

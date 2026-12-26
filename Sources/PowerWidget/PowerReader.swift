@@ -29,12 +29,16 @@ struct PowerReading {
         !isPluggedIn || (batteryWatts ?? 0) > 1
     }
 
-    /// macOS's own estimate. Minutes are nil while it is still working one out,
-    /// which takes a little while after plugging in or unplugging.
-    enum BatteryTime {
+    /// Based on macOS's own estimate. Minutes are nil while it is still working
+    /// one out, which takes a little while after plugging in or unplugging.
+    enum BatteryTime: Equatable {
         case untilEmpty(minutes: Int?)
         case untilFull(minutes: Int?)
         case full
+        /// The same, when a charge limit in macOS's battery settings stops
+        /// charging early.
+        case untilLimit(percent: Int, minutes: Int?)
+        case atLimit(percent: Int)
     }
 
     /// What the charger negotiated with the Mac: its limit, not its live output.
@@ -45,10 +49,40 @@ struct PowerReading {
     }
 }
 
+extension PowerReading.BatteryTime {
+    /// While plugged in. Nil if the battery is neither charging nor charged.
+    init?(percent: Int?, limit: Int?, isCharged: Bool, isCharging: Bool, minutesToFull: Int?) {
+        if let percent, let limit {
+            if percent == limit || (isCharged && percent < 100) {
+                self = .atLimit(percent: limit)
+                return
+            }
+            if isCharging && percent < limit {
+                // macOS's estimate is always for reaching 100%, so take the share
+                // of it that is needed to reach the limit.
+                self = .untilLimit(percent: limit, minutes: minutesToFull.map {
+                    Int((Double($0 * (limit - percent)) / Double(100 - percent)).rounded(.up))
+                })
+                return
+            }
+            // Above the limit, macOS is either charging to full just this once or
+            // has yet to drain down to it.
+        }
+        if isCharged {
+            self = .full
+        } else if isCharging {
+            self = .untilFull(minutes: minutesToFull)
+        } else {
+            return nil
+        }
+    }
+}
+
 /// Reads live watts from the SMC (updates every second) and slower-moving
 /// details, such as the charger's rating, from the battery driver.
 final class PowerReader {
     private let smc = SMC()
+    private let chargeLimit = ChargeLimit()
 
     func read() -> PowerReading {
         var reading = PowerReading()
@@ -99,11 +133,11 @@ final class PowerReader {
             if details[kIOPSPowerSourceStateKey] as? String == kIOPSBatteryPowerValue {
                 return .untilEmpty(minutes: minutes(kIOPSTimeToEmptyKey))
             }
-            if details[kIOPSIsChargedKey] as? Bool == true { return .full }
-            if details[kIOPSIsChargingKey] as? Bool == true {
-                return .untilFull(minutes: minutes(kIOPSTimeToFullChargeKey))
-            }
-            return nil // Plugged in but not charging, such as at a charge limit.
+            return .init(percent: details[kIOPSCurrentCapacityKey] as? Int,
+                         limit: chargeLimit.read(),
+                         isCharged: details[kIOPSIsChargedKey] as? Bool ?? false,
+                         isCharging: details[kIOPSIsChargingKey] as? Bool ?? false,
+                         minutesToFull: minutes(kIOPSTimeToFullChargeKey))
         }
         return nil
     }

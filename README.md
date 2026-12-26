@@ -19,8 +19,10 @@ The menu bar shows live watts: charger power with a bolt when plugged in, otherw
 what the Mac is using from its battery. Click it for a panel with the full details,
 **Settings…** and **Quit Power Widget**.
 
-The panel also shows time left on battery, or time to full while charging. This is
-macOS's own estimate, so it shifts as your power use changes.
+The panel also shows time left on battery, or time to full while charging. If you
+have set a charge limit in System Settings, such as 80%, it shows the time to that
+instead. These come from macOS's own estimate, so they shift as your power use
+changes.
 
 Below that, two graphs show what the Mac has been using and the battery level over
 the same time. Point at either one to read both at any moment. The battery graph is
@@ -53,6 +55,9 @@ after a day or two.
   includes conversion losses.
 - `PowerReader.swift` combines those with the charger's rating and the battery
   level from IOKit.
+- `ChargeLimit.swift` reads the charge limit from `pmset -g battlimit`, at most every
+  30 seconds. Apple does not document this. If a macOS update removes it, times go
+  back to being for a full charge.
 - `PowerMonitor.swift` takes readings at the chosen interval and shares them with
   `MenuBarView.swift` (the menu bar item and its panel). `PowerText.swift` holds
   the panel's wording.
