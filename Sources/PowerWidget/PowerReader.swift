@@ -23,6 +23,12 @@ struct PowerReading {
         return chargerWatts.map { max($0 + batteryWatts, 0) }
     }
 
+    /// Whether the battery level is going down, even if a charger is connected
+    /// but can't keep up. Allows for tiny flows while plugged in and full.
+    var isBatteryDraining: Bool {
+        !isPluggedIn || (batteryWatts ?? 0) > 1
+    }
+
     /// macOS's own estimate. Minutes are nil while it is still working one out,
     /// which takes a little while after plugging in or unplugging.
     enum BatteryTime {

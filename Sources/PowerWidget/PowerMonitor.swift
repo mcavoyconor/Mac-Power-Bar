@@ -37,7 +37,9 @@ final class PowerMonitor: ObservableObject {
     func refresh() {
         let newReading = reader.read()
         if let watts = newReading.systemWatts {
-            history.add(PowerSample(date: Date(), watts: watts))
+            history.add(PowerSample(date: Date(), watts: watts,
+                                    batteryPercent: newReading.batteryPercent.map(Double.init),
+                                    isDraining: newReading.isBatteryDraining))
         }
         reading = newReading
     }

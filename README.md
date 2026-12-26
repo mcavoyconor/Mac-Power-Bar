@@ -23,12 +23,14 @@ Widget**. Closing the widget only hides it, so quit from the panel to stop the a
 The panel also shows time left on battery, or time to full while charging. This is
 macOS's own estimate, so it shifts as your power use changes.
 
-Below that, a graph shows what the Mac has been using. Point at it to read the
-watts at any moment. Its history is kept in memory only, so quitting clears it.
+Below that, two graphs show what the Mac has been using and the battery level over
+the same time. Point at either one to read both at any moment. The battery graph is
+green while charging, orange while draining and red while draining at 20% or below.
+The history is kept in memory only, so quitting clears it.
 
 In Settings you can choose how often the watts update, from every second (the
 default) to every 30 seconds. Longer gaps use less power. You can also choose
-whether the graph covers the last 10 minutes or the last hour.
+whether the graphs cover the last 10 minutes or the last hour.
 
 ## Develop in VS Code
 
@@ -49,5 +51,5 @@ whether the graph covers the last 10 minutes or the last hour.
 - `PowerMonitor.swift` takes readings at the chosen interval and shares them with
   `WidgetView.swift` (the window) and `MenuBarView.swift` (the menu bar item and
   its panel). `PowerText.swift` holds the wording they share.
-- `PowerHistory.swift` keeps the last hour of readings and `PowerGraph.swift`
+- `PowerHistory.swift` keeps the last hour of readings and `HistoryGraphs.swift`
   draws them.

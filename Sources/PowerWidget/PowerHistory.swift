@@ -1,9 +1,11 @@
 import Foundation
 
-/// What the Mac was using at one moment.
+/// What the Mac was using, and its battery level, at one moment.
 struct PowerSample {
     let date: Date
     let watts: Double
+    let batteryPercent: Double?
+    let isDraining: Bool
 }
 
 /// The last hour of samples, oldest first. Kept in memory only.

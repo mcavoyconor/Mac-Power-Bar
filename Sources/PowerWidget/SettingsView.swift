@@ -11,7 +11,7 @@ struct SettingsView: View {
                     Text(seconds == 1 ? "1 second" : "\(Int(seconds)) seconds").tag(seconds)
                 }
             }
-            Picker("Graph shows last", selection: $graphRange) {
+            Picker("Graphs show last", selection: $graphRange) {
                 ForEach(GraphRange.allCases, id: \.self) { range in
                     Text(range.name).tag(range)
                 }
