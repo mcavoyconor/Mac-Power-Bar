@@ -1,0 +1,24 @@
+{
+    "configurations": [
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:Mac-Power-Widget}",
+            "name": "Debug PowerWidget",
+            "target": "PowerWidget",
+            "configuration": "debug",
+            "preLaunchTask": "swift: Build Debug PowerWidget"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:Mac-Power-Widget}",
+            "name": "Release PowerWidget",
+            "target": "PowerWidget",
+            "configuration": "release",
+            "preLaunchTask": "swift: Build Release PowerWidget"
+        }
+    ]
+}
