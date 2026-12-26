@@ -59,17 +59,18 @@ struct HistoryGraphs: View {
         // A day is drawn from averages: 240 points across is about as fine as the
         // plots can show.
         let drawn = range == .oneDay ? segments.map { $0.averaged(every: range.seconds / 240) } : segments
-        let hovered = hoverPosition.flatMap { nearest(to: $0, in: drawn.flatMap { $0 }, end: end) }
+        let points = drawn.flatMap { $0 }
+        let hovered = hoverPosition.flatMap { nearest(to: $0, in: points, end: end) }
         let marks = marks(end: end)
 
         VStack(alignment: .leading, spacing: 4) {
             if showsPower {
-                graph("Mac use", color: { _ in .blue }, value: \.watts, peak: \.peakWatts, scale: powerScale(samples), unit: " W",
+                graph("Mac use", color: { _ in .blue }, value: \.watts, peak: \.peakWatts, scale: powerScale(points), unit: " W",
                       summary: hovered.map(powerSummary) ?? powerSummary(segments),
                       segments: drawn, hovered: hovered, marks: marks, end: end)
             }
             if showsBattery {
-                graph("Battery", color: { BatteryState($0).color }, value: \.batteryPercent, scale: batteryScale(samples), unit: "%",
+                graph("Battery", color: { BatteryState($0).color }, value: \.batteryPercent, scale: batteryScale(points), unit: "%",
                       summary: hovered.map { percent($0.batteryPercent) } ?? batterySummary(samples),
                       segments: drawn, hovered: hovered, marks: marks, end: end)
                     .padding(.top, showsPower ? 4 : 0)
@@ -101,7 +102,7 @@ struct HistoryGraphs: View {
         func point(_ sample: PowerSample, _ value: (PowerSample) -> Double?) -> CGPoint? {
             value(sample).map {
                 CGPoint(x: position(of: sample.date, end: end),
-                        y: ($0 - scale.lowerBound) / (scale.upperBound - scale.lowerBound))
+                        y: HistoryPlot.topLevel * ($0 - scale.lowerBound) / (scale.upperBound - scale.lowerBound))
             }
         }
 
@@ -131,7 +132,7 @@ struct HistoryGraphs: View {
                         peaks: range == .oneDay ? peak.map { peak in segments.map { $0.compactMap { point($0, peak) } } } ?? [] : [],
                         hovered: hovered.flatMap { sample in point(sample, value).map { .init(color: color(sample), points: [$0]) } },
                         marks: marks.map(\.position),
-                        topLabel: "\(Int(scale.upperBound))\(unit)",
+                        topLabel: "\(Int(scale.upperBound.rounded()))\(unit)",
                         bottomLabel: "\(Int(scale.lowerBound))\(unit)",
                         hoverPosition: $hoverPosition)
         }
@@ -190,19 +191,19 @@ struct HistoryGraphs: View {
         return samples.min { distance($0) < distance($1) }
     }
 
-    // Scales end on whole tens, so they don't keep shifting.
+    // Scales end at the highest point drawn, so both graphs reach the same height.
 
     private func powerScale(_ samples: [PowerSample]) -> ClosedRange<Double> {
-        let peak = samples.map(\.peakWatts).max() ?? 0
-        return 0...max((peak / 10).rounded(.up) * 10, 10)
+        // Only a day's graph draws the peaks.
+        0...max(samples.map(range == .oneDay ? \.peakWatts : \.watts).max() ?? 10, 1)
     }
 
-    /// Zoomed in to the levels seen, because the battery changes slowly.
+    /// Zoomed in to the levels seen, because the battery changes slowly. Starts on
+    /// a whole ten, at least 10% down, so small changes don't look like big ones.
     private func batteryScale(_ samples: [PowerSample]) -> ClosedRange<Double> {
         let levels = samples.compactMap(\.batteryPercent)
         guard let low = levels.min(), let high = levels.max() else { return 0...100 }
-        let top = max((high / 10).rounded(.up) * 10, 10)
-        return min((low / 10).rounded(.down) * 10, top - 10)...top
+        return max((min(low, high - 10) / 10).rounded(.down) * 10, 0)...max(high, 1)
     }
 
     private func powerSummary(_ segments: [[PowerSample]]) -> String {
@@ -282,6 +283,9 @@ private struct HistoryPlot: View {
     }
 
     static let labelWidth: CGFloat = 38
+    /// How far up the highest point goes, which leaves a gap above the line. Level
+    /// with the middle of the top label.
+    static let topLevel = 0.88
 
     let runs: [Run]
     /// Tops of the paler area showing how far readings went above their average.
