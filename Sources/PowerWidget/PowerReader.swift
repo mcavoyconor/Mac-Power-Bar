@@ -29,6 +29,9 @@ struct PowerReading {
         !isPluggedIn || (batteryWatts ?? 0) > 1
     }
 
+    /// Whether power is going into the battery.
+    var isBatteryCharging: Bool { (batteryWatts ?? 0) <= -0.1 }
+
     /// Based on macOS's own estimate. Minutes are nil while it is still working
     /// one out, which takes a little while after plugging in or unplugging.
     enum BatteryTime: Equatable {
@@ -98,7 +101,7 @@ final class PowerReader {
         reading.isPluggedIn = property("ExternalConnected") ?? false
         reading.batteryPercent = property("CurrentCapacity")
         reading.batteryWatts = readBatteryWatts(isPluggedIn: reading.isPluggedIn)
-        reading.batteryTime = readBatteryTime()
+        reading.batteryTime = readBatteryTime(isCharging: reading.isBatteryCharging)
 
         if reading.isPluggedIn {
             reading.chargerWatts = smc?.readFloat("PDTR")
@@ -115,7 +118,9 @@ final class PowerReader {
         return volts * amps
     }
 
-    private func readBatteryTime() -> PowerReading.BatteryTime? {
+    /// - Parameter isCharging: Whether the sensors show the battery charging. With
+    ///   a weak charger, macOS can say it isn't while a little power flows in.
+    private func readBatteryTime(isCharging: Bool) -> PowerReading.BatteryTime? {
         guard let info = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
               let sources = IOPSCopyPowerSourcesList(info)?.takeRetainedValue() as? [CFTypeRef]
         else { return nil }
@@ -136,7 +141,7 @@ final class PowerReader {
             return .init(percent: details[kIOPSCurrentCapacityKey] as? Int,
                          limit: chargeLimit.read(),
                          isCharged: details[kIOPSIsChargedKey] as? Bool ?? false,
-                         isCharging: details[kIOPSIsChargingKey] as? Bool ?? false,
+                         isCharging: isCharging || details[kIOPSIsChargingKey] as? Bool == true,
                          minutesToFull: minutes(kIOPSTimeToFullChargeKey))
         }
         return nil
