@@ -20,6 +20,29 @@ extension PowerReading {
     }
 
     var batteryText: String { Self.format(batteryWatts.map(abs)) }
+
+    var batteryTitle: String { batteryPercent.map { "Battery \($0)%" } ?? "Battery" }
+
+    /// Such as "Charging · 1 h 18 min to full", or just the time left on battery.
+    var batteryStatus: String {
+        guard isPluggedIn else { return batteryTime?.summary ?? "On battery" }
+        if case .full = batteryTime { return "Fully charged" }
+        // macOS's estimate doesn't allow for a charger that can't keep up.
+        if isBatteryDraining { return "Draining" }
+        var isCharging = (batteryWatts ?? 0) <= -0.1
+        if case .untilFull = batteryTime { isCharging = true }
+        let state = isCharging ? "Charging" : "Not charging"
+        return [state, batteryTime?.summary].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    /// When plugged in, signed to show direction: "+" into the battery, "−" out
+    /// of it, and empty when nothing is flowing.
+    var batteryFlowText: String {
+        guard isPluggedIn else { return batteryText }
+        guard let batteryWatts else { return Self.format(nil) }
+        guard abs(batteryWatts) >= 0.1 else { return "" }
+        return (isBatteryDischarging ? "−" : "+") + batteryText
+    }
 }
 
 extension PowerReading.BatteryTime {

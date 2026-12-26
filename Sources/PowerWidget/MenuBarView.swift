@@ -34,25 +34,27 @@ struct MenuBarPanel: View {
                     .labelsHidden()
             }
             Divider()
-            sectionTitle("Charger")
-            PowerRow(icon: reading.isPluggedIn ? "bolt.fill" : "powerplug.fill",
-                     isSource: reading.isPluggedIn,
-                     title: reading.isPluggedIn ? "From charger" : "Not plugged in",
-                     detail: reading.adapter?.summary,
-                     value: reading.chargerText)
-            Divider()
-            sectionTitle("Battery")
+            // On battery, the Mac uses exactly what the battery supplies, so the
+            // battery row covers both.
+            if reading.isPluggedIn {
+                PowerRow(icon: "laptopcomputer",
+                         isSource: false,
+                         title: "Mac",
+                         detail: "Using now",
+                         value: PowerReading.format(reading.systemWatts))
+                PowerRow(icon: "bolt.fill",
+                         isSource: true,
+                         title: "Charger",
+                         detail: reading.adapter.map { "of \($0.ratedWatts) W max" },
+                         value: reading.chargerText)
+                    .help(reading.adapter?.summary ?? "")
+            }
             PowerRow(icon: "battery.100percent",
                      isSource: reading.isBatteryDischarging,
-                     title: reading.batteryLabel,
-                     detail: reading.batteryTime?.summary,
-                     value: reading.batteryText)
+                     title: reading.batteryTitle,
+                     detail: reading.batteryStatus,
+                     value: reading.batteryFlowText)
             Divider()
-            sectionTitle("Mac")
-            PowerRow(icon: "laptopcomputer",
-                     isSource: false,
-                     title: "Mac is using",
-                     value: PowerReading.format(reading.systemWatts))
             HistoryGraphs(history: monitor.history)
             Divider()
             VStack(spacing: 0) {
@@ -82,12 +84,6 @@ struct MenuBarPanel: View {
                 dismissWindow(id: PowerWidgetApp.widgetID)
             }
         }
-    }
-
-    private func sectionTitle(_ title: String) -> some View {
-        Text(title)
-            .font(.callout.weight(.semibold))
-            .foregroundStyle(.secondary)
     }
 }
 
