@@ -3,6 +3,8 @@ import SwiftUI
 struct SettingsView: View {
     @ObservedObject var monitor: PowerMonitor
     @AppStorage(GraphRange.storageKey) private var graphRange = GraphRange.tenMinutes
+    @AppStorage(GraphVisibility.powerKey) private var showsPowerGraph = true
+    @AppStorage(GraphVisibility.batteryKey) private var showsBatteryGraph = true
 
     var body: some View {
         Form {
@@ -11,11 +13,14 @@ struct SettingsView: View {
                     Text(seconds == 1 ? "1 second" : "\(Int(seconds)) seconds").tag(seconds)
                 }
             }
+            Toggle("Mac use graph", isOn: $showsPowerGraph)
+            Toggle("Battery graph", isOn: $showsBatteryGraph)
             Picker("Graphs show last", selection: $graphRange) {
                 ForEach(GraphRange.allCases, id: \.self) { range in
                     Text(range.name).tag(range)
                 }
             }
+            .disabled(!showsPowerGraph && !showsBatteryGraph)
         }
         .pickerStyle(.menu)
         .formStyle(.grouped)

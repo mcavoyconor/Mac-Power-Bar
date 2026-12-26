@@ -28,8 +28,9 @@ the same time. Point at either one to read both at any moment. The battery graph
 green while charging, orange while draining and red while draining at 20% or below.
 
 In Settings you can choose how often the watts update, from every second (the
-default) to every 30 seconds. Longer gaps use less power. You can also choose how
-far back the graphs go: 10 minutes, 1 hour or 24 hours.
+default) to every 30 seconds. Longer gaps use less power. You can also turn each
+graph on or off, and choose how far back they go: 10 minutes, 1 hour or 24 hours.
+History is still saved while the graphs are off.
 
 Over 24 hours the lines are averages, with a paler area up to the highest reading.
 Readings only happen while the app is open and the Mac is awake, so there are gaps

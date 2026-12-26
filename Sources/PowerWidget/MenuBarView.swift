@@ -20,6 +20,8 @@ struct MenuBarPanel: View {
     /// Not observed: that would redraw the graphs even while the panel is closed.
     let monitor: PowerMonitor
     let isWidgetVisible: Bool
+    @AppStorage(GraphVisibility.powerKey) private var showsPowerGraph = true
+    @AppStorage(GraphVisibility.batteryKey) private var showsBatteryGraph = true
     @State private var isOpen = false
     @State private var reading = PowerReading()
     @State private var history = PowerHistory()
@@ -58,8 +60,10 @@ struct MenuBarPanel: View {
                      detail: reading.batteryStatus,
                      value: reading.batteryFlowText)
             Divider()
-            HistoryGraphs(history: history)
-            Divider()
+            if showsPowerGraph || showsBatteryGraph {
+                HistoryGraphs(history: history)
+                Divider()
+            }
             VStack(spacing: 0) {
                 PanelButton(title: "Settings…") {
                     // Bring the app forward, or the window can open behind others.

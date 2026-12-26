@@ -19,6 +19,12 @@ enum GraphRange: Int, CaseIterable {
     }
 }
 
+/// Whether each graph is shown. Chosen in Settings.
+enum GraphVisibility {
+    static let powerKey = "showPowerGraph"
+    static let batteryKey = "showBatteryGraph"
+}
+
 /// Colours for the battery graph.
 private enum BatteryState {
     case charging, draining, low
@@ -37,10 +43,12 @@ private enum BatteryState {
 }
 
 /// What the Mac has been using, above the battery level over the same time.
-/// Pointing at either graph reads out both.
+/// Pointing at either graph reads out both. Either can be turned off.
 struct HistoryGraphs: View {
     let history: PowerHistory
     @AppStorage(GraphRange.storageKey) private var range = GraphRange.tenMinutes
+    @AppStorage(GraphVisibility.powerKey) private var showsPower = true
+    @AppStorage(GraphVisibility.batteryKey) private var showsBattery = true
     /// Pointer position across the plots, from 0 (left) to 1 (right).
     @State private var hoverPosition: Double?
 
@@ -55,21 +63,27 @@ struct HistoryGraphs: View {
         let marks = marks(end: end)
 
         VStack(alignment: .leading, spacing: 4) {
-            graph("Mac use", color: { _ in .blue }, value: \.watts, peak: \.peakWatts, scale: powerScale(samples), unit: " W",
-                  summary: hovered.map(powerSummary) ?? powerSummary(segments),
-                  segments: drawn, hovered: hovered, marks: marks, end: end)
-            graph("Battery", color: { BatteryState($0).color }, value: \.batteryPercent, scale: batteryScale(samples), unit: "%",
-                  summary: hovered.map { percent($0.batteryPercent) } ?? batterySummary(samples),
-                  segments: drawn, hovered: hovered, marks: marks, end: end)
-                .padding(.top, 4)
+            if showsPower {
+                graph("Mac use", color: { _ in .blue }, value: \.watts, peak: \.peakWatts, scale: powerScale(samples), unit: " W",
+                      summary: hovered.map(powerSummary) ?? powerSummary(segments),
+                      segments: drawn, hovered: hovered, marks: marks, end: end)
+            }
+            if showsBattery {
+                graph("Battery", color: { BatteryState($0).color }, value: \.batteryPercent, scale: batteryScale(samples), unit: "%",
+                      summary: hovered.map { percent($0.batteryPercent) } ?? batterySummary(samples),
+                      segments: drawn, hovered: hovered, marks: marks, end: end)
+                    .padding(.top, showsPower ? 4 : 0)
+            }
             timeline(marks: marks, hovered: hovered, end: end)
                 .padding(.trailing, HistoryPlot.labelWidth)
             HStack(spacing: 12) {
-                key("Mac use", .blue)
-                key("Charging", BatteryState.charging.color)
-                key("Draining", BatteryState.draining.color)
-                if samples.contains(where: { BatteryState($0) == .low }) {
-                    key("Low", BatteryState.low.color)
+                if showsPower { key("Mac use", .blue) }
+                if showsBattery {
+                    key("Charging", BatteryState.charging.color)
+                    key("Draining", BatteryState.draining.color)
+                    if samples.contains(where: { BatteryState($0) == .low }) {
+                        key("Low", BatteryState.low.color)
+                    }
                 }
             }
             .accessibilityHidden(true)
