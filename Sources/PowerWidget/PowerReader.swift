@@ -57,7 +57,7 @@ final class PowerReader {
 
         reading.isPluggedIn = property("ExternalConnected") ?? false
         reading.batteryPercent = property("CurrentCapacity")
-        reading.batteryWatts = smc?.readFloat("PPBR")
+        reading.batteryWatts = readBatteryWatts(isPluggedIn: reading.isPluggedIn)
         reading.batteryTime = readBatteryTime()
 
         if reading.isPluggedIn {
@@ -65,6 +65,14 @@ final class PowerReader {
             reading.adapter = readAdapter()
         }
         return reading
+    }
+
+    /// Positive while the battery is draining, negative while it is charging.
+    private func readBatteryWatts(isPluggedIn: Bool) -> Double? {
+        // PPBR only covers the battery's output, so it is wrong while charging.
+        guard isPluggedIn else { return smc?.readFloat("PPBR") }
+        guard let volts = smc?.readFloat("SBAV"), let amps = smc?.readFloat("SBAC") else { return nil }
+        return volts * amps
     }
 
     private func readBatteryTime() -> PowerReading.BatteryTime? {

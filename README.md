@@ -38,8 +38,9 @@ whether the graph covers the last 10 minutes or the last hour.
 
 ## How it works
 
-- `SMC.swift` reads the live power sensors: `PDTR` (from charger) and `PPBR`
-  (battery). Apple does not document these, so a macOS update or a different
+- `SMC.swift` reads the live power sensors: `PDTR` (from charger), `PPBR` (from
+  battery, when unplugged), and `SBAV` and `SBAC` (battery volts and amps, when
+  plugged in). Apple does not document these, so a macOS update or a different
   model could change them. A missing sensor shows as "–".
 - "Mac is using" is charger plus battery power, so the numbers add up. It
   includes conversion losses.
