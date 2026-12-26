@@ -1,14 +1,30 @@
 #!/bin/bash
-# Builds "build/Power Widget.app".
+# Builds "Power Widget.app" in ~/Library/Caches/Power Widget Build.
 #   ./build.sh run      also quits the running copy and opens the new build
-#   ./build.sh install  also copies it to /Applications
+#   ./build.sh install  also copies it to /Applications, and reopens it if it was running
 set -euo pipefail
 cd "$(dirname "$0")"
 
 name="Power Widget.app"
 
-# Assemble and sign outside the repo: in a synced folder such as Documents,
-# macOS adds Finder metadata to app bundles, which makes codesign refuse them.
+# Keep the app outside the repo: in a synced folder such as Documents, iCloud
+# leaves old copies like "Power Widget 2.app" behind, and Spotlight finds them all.
+output="$HOME/Library/Caches/Power Widget Build"
+
+# Quits the running copy, or "open" would only bring it forward. Fails if there
+# isn't one.
+quit_running() {
+    pkill -U "$UID" -x PowerWidget || return 1
+    for _ in {1..50}; do
+        pgrep -U "$UID" -x PowerWidget > /dev/null || return 0
+        sleep 0.1
+    done
+    echo "Power Widget did not quit. Close it (or stop the debugger) and try again." >&2
+    exit 1
+}
+
+# Assemble and sign in a temporary folder too, so a failed build leaves the last
+# good one alone.
 staging="$(mktemp -d)"
 trap 'rm -rf "$staging"' EXIT
 app="$staging/$name"
@@ -38,21 +54,22 @@ PLIST
 codesign --force --sign - "$app"
 codesign --verify --strict "$app"
 
-mkdir -p build
-rm -rf "build/$name"
-cp -R "$app" "build/$name"
-echo "Built build/$name"
+mkdir -p "$output"
+rm -rf "${output:?}/$name"
+cp -R "$app" "$output/$name"
+echo "Built $output/$name"
 
 if [[ "${1:-}" == "install" ]]; then
+    was_running=false
+    if quit_running; then was_running=true; fi
     rm -rf "/Applications/$name"
     cp -R "$app" "/Applications/$name"
     echo "Installed to /Applications"
+    if $was_running; then open "/Applications/$name"; fi
 fi
 
 if [[ "${1:-}" == "run" ]]; then
-    # Wait for the old copy to exit, or "open" would only bring it forward.
-    pkill -x PowerWidget || true
-    while pgrep -x PowerWidget > /dev/null; do sleep 0.1; done
-    open "build/$name"
-    echo "Running build/$name"
+    quit_running || true
+    open "$output/$name"
+    echo "Running $output/$name"
 fi

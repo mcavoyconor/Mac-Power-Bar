@@ -57,6 +57,14 @@ struct PowerHistory {
 
     /// Returns the average for the previous minute when `sample` starts a new one.
     mutating func add(_ sample: PowerSample) -> PowerSample? {
+        // If the clock has been put back, drop what now seems to be in the future,
+        // so samples stay in order.
+        if let latest, latest.date > sample.date {
+            recent.removeAll { $0.date > sample.date }
+            currentMinute.removeAll { $0.date > sample.date }
+            minutes.removeAll { $0.date > sample.date }
+        }
+
         recent.append(sample)
         Self.trim(&recent, to: Self.detailedRange, before: sample.date)
 

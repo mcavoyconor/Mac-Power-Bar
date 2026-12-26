@@ -176,13 +176,8 @@ struct HistoryGraphs: View {
     /// Every six hours over a day. The short ranges have none.
     private func marks(end: Date) -> [TimeMark] {
         guard range == .oneDay else { return [] }
-        let calendar = Calendar.current
-        let start = end.addingTimeInterval(-range.seconds)
-        return [start, end].flatMap { day in
-            [0, 6, 12, 18].compactMap { calendar.date(bySettingHour: $0, minute: 0, second: 0, of: day) }
-        }
-        .filter { $0 > start && $0 < end }
-        .map { TimeMark(date: $0, position: position(of: $0, end: end)) }
+        return Calendar.current.sixHourMarks(from: end.addingTimeInterval(-range.seconds), to: end)
+            .map { TimeMark(date: $0, position: position(of: $0, end: end)) }
     }
 
     /// Where a moment sits across the plots, from 0 (oldest) to 1 (now).
@@ -250,6 +245,21 @@ struct HistoryGraphs: View {
         case 1..<60: "\(seconds) s ago"
         default: "\(seconds / 60) min ago"
         }
+    }
+}
+
+extension Calendar {
+    /// Each midnight, 6:00, 12:00 and 18:00 between two moments. Goes day by day,
+    /// because days are 23 or 25 hours long when the clocks change.
+    func sixHourMarks(from start: Date, to end: Date) -> [Date] {
+        var marks: [Date] = []
+        var day = startOfDay(for: start)
+        while day < end {
+            marks += [0, 6, 12, 18].compactMap { date(bySettingHour: $0, minute: 0, second: 0, of: day) }
+            guard let next = date(byAdding: .day, value: 1, to: day) else { break }
+            day = startOfDay(for: next)
+        }
+        return marks.filter { $0 > start && $0 < end }
     }
 }
 

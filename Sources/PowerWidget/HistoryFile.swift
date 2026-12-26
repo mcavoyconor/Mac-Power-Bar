@@ -16,7 +16,10 @@ final class HistoryFile {
 
     /// Reads the last day, and tidies the file if anything in it is old or damaged.
     func load(now: Date = Date()) -> [PowerSample] {
-        guard let text = try? String(contentsOf: url, encoding: .utf8) else { return [] }
+        guard let data = try? Data(contentsOf: url) else { return [] }
+        // Unlike `String(contentsOf:)`, this copes with damaged bytes, so they only
+        // cost the lines they are in.
+        let text = String(decoding: data, as: UTF8.self)
         let lines = text.split(separator: "\n").dropFirst()
         let oldest = now.addingTimeInterval(-PowerHistory.longestRange)
         var samples = lines.compactMap(Self.sample).filter { $0.date >= oldest && $0.date <= now }

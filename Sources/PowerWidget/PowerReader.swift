@@ -53,6 +53,33 @@ struct PowerReading {
 }
 
 extension PowerReading.BatteryTime {
+    /// - Parameters:
+    ///   - details: macOS's description of the battery. Just after plugging in or
+    ///     unplugging it can disagree with `isPluggedIn`. Its estimates are then for
+    ///     the wrong direction, so they count as still being worked out.
+    ///   - isCharging: Whether the sensors show the battery charging. With a weak
+    ///     charger, macOS can say it isn't while a little power flows in.
+    ///   - limit: Only looked up while plugged in.
+    init?(details: [String: Any], isPluggedIn: Bool, isCharging: Bool, limit: @autoclosure () -> Int?) {
+        let isUpToDate = (details[kIOPSPowerSourceStateKey] as? String != kIOPSBatteryPowerValue) == isPluggedIn
+
+        // macOS reports -1 while it is still calculating.
+        func minutes(_ key: String) -> Int? {
+            guard isUpToDate, let minutes = details[key] as? Int, minutes >= 0 else { return nil }
+            return minutes
+        }
+
+        guard isPluggedIn else {
+            self = .untilEmpty(minutes: minutes(kIOPSTimeToEmptyKey))
+            return
+        }
+        self.init(percent: details[kIOPSCurrentCapacityKey] as? Int,
+                  limit: limit(),
+                  isCharged: details[kIOPSIsChargedKey] as? Bool ?? false,
+                  isCharging: isCharging || details[kIOPSIsChargingKey] as? Bool == true,
+                  minutesToFull: minutes(kIOPSTimeToFullChargeKey))
+    }
+
     /// While plugged in. Nil if the battery is neither charging nor charged.
     init?(percent: Int?, limit: Int?, isCharged: Bool, isCharging: Bool, minutesToFull: Int?) {
         if let percent, let limit {
@@ -101,7 +128,7 @@ final class PowerReader {
         reading.isPluggedIn = property("ExternalConnected") ?? false
         reading.batteryPercent = property("CurrentCapacity")
         reading.batteryWatts = readBatteryWatts(isPluggedIn: reading.isPluggedIn)
-        reading.batteryTime = readBatteryTime(isCharging: reading.isBatteryCharging)
+        reading.batteryTime = readBatteryTime(isPluggedIn: reading.isPluggedIn, isCharging: reading.isBatteryCharging)
 
         if reading.isPluggedIn {
             reading.chargerWatts = smc?.readFloat("PDTR")
@@ -118,9 +145,7 @@ final class PowerReader {
         return volts * amps
     }
 
-    /// - Parameter isCharging: Whether the sensors show the battery charging. With
-    ///   a weak charger, macOS can say it isn't while a little power flows in.
-    private func readBatteryTime(isCharging: Bool) -> PowerReading.BatteryTime? {
+    private func readBatteryTime(isPluggedIn: Bool, isCharging: Bool) -> PowerReading.BatteryTime? {
         guard let info = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
               let sources = IOPSCopyPowerSourcesList(info)?.takeRetainedValue() as? [CFTypeRef]
         else { return nil }
@@ -130,19 +155,7 @@ final class PowerReader {
                   details[kIOPSTypeKey] as? String == kIOPSInternalBatteryType
             else { continue }
 
-            // macOS reports -1 while it is still calculating.
-            func minutes(_ key: String) -> Int? {
-                (details[key] as? Int).flatMap { $0 >= 0 ? $0 : nil }
-            }
-
-            if details[kIOPSPowerSourceStateKey] as? String == kIOPSBatteryPowerValue {
-                return .untilEmpty(minutes: minutes(kIOPSTimeToEmptyKey))
-            }
-            return .init(percent: details[kIOPSCurrentCapacityKey] as? Int,
-                         limit: chargeLimit.read(),
-                         isCharged: details[kIOPSIsChargedKey] as? Bool ?? false,
-                         isCharging: isCharging || details[kIOPSIsChargingKey] as? Bool == true,
-                         minutesToFull: minutes(kIOPSTimeToFullChargeKey))
+            return .init(details: details, isPluggedIn: isPluggedIn, isCharging: isCharging, limit: chargeLimit.read())
         }
         return nil
     }

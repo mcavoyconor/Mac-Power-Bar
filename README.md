@@ -13,7 +13,8 @@ Needs macOS 15 or later, an Apple silicon MacBook, and the Xcode Command Line To
 ```
 
 Then open **Power Widget** from Spotlight. It lives in the menu bar, with no Dock
-icon or window.
+icon or window. To update, run the same command again. If the app is running, it is
+reopened as the new version.
 
 The menu bar shows live watts: charger power with a bolt when plugged in, otherwise
 what the Mac is using from its battery. Click it for a panel with the full details,
