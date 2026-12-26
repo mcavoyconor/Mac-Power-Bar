@@ -26,11 +26,16 @@ macOS's own estimate, so it shifts as your power use changes.
 Below that, two graphs show what the Mac has been using and the battery level over
 the same time. Point at either one to read both at any moment. The battery graph is
 green while charging, orange while draining and red while draining at 20% or below.
-The history is kept in memory only, so quitting clears it.
 
 In Settings you can choose how often the watts update, from every second (the
-default) to every 30 seconds. Longer gaps use less power. You can also choose
-whether the graphs cover the last 10 minutes or the last hour.
+default) to every 30 seconds. Longer gaps use less power. You can also choose how
+far back the graphs go: 10 minutes, 1 hour or 24 hours.
+
+Over 24 hours the lines are averages, with a paler area up to the highest reading.
+Readings only happen while the app is open and the Mac is awake, so there are gaps
+for other times. One average a minute is saved in
+`~/Library/Application Support/Power Widget/history.csv`, and old ones are deleted
+after a day or two.
 
 ## Develop in VS Code
 
@@ -51,5 +56,6 @@ whether the graphs cover the last 10 minutes or the last hour.
 - `PowerMonitor.swift` takes readings at the chosen interval and shares them with
   `WidgetView.swift` (the window) and `MenuBarView.swift` (the menu bar item and
   its panel). `PowerText.swift` holds the wording they share.
-- `PowerHistory.swift` keeps the last hour of readings and `HistoryGraphs.swift`
-  draws them.
+- `PowerHistory.swift` keeps every reading from the last hour and a day of minute
+  averages, `HistoryFile.swift` saves the averages, and `HistoryGraphs.swift` draws
+  them.

@@ -17,14 +17,17 @@ struct MenuBarLabel: View {
 /// The panel that drops down when the figure is clicked, laid out like the
 /// system's Wi-Fi panel. A blue icon marks where power is coming from.
 struct MenuBarPanel: View {
-    @ObservedObject var monitor: PowerMonitor
+    /// Not observed: that would redraw the graphs even while the panel is closed.
+    let monitor: PowerMonitor
     let isWidgetVisible: Bool
+    @State private var isOpen = false
+    @State private var reading = PowerReading()
+    @State private var history = PowerHistory()
     @Environment(\.openWindow) private var openWindow
     @Environment(\.dismissWindow) private var dismissWindow
     @Environment(\.openSettings) private var openSettings
 
     var body: some View {
-        let reading = monitor.reading
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text("Floating Widget").fontWeight(.semibold)
@@ -55,7 +58,7 @@ struct MenuBarPanel: View {
                      detail: reading.batteryStatus,
                      value: reading.batteryFlowText)
             Divider()
-            HistoryGraphs(history: monitor.history)
+            HistoryGraphs(history: history)
             Divider()
             VStack(spacing: 0) {
                 PanelButton(title: "Settings…") {
@@ -70,8 +73,18 @@ struct MenuBarPanel: View {
         .padding(.top, 12)
         .padding(.bottom, 8)
         .frame(width: 308)
-        // With a long update time the last reading could be stale.
-        .onAppear { monitor.refresh() }
+        .onAppear { show(monitor.reading) }
+        .onReceive(monitor.$reading) { if isOpen { show($0) } }
+        .background(WindowVisibility { isVisible in
+            isOpen = isVisible
+            // With a long update time the last reading could be stale.
+            if isVisible { monitor.refresh() }
+        })
+    }
+
+    private func show(_ newReading: PowerReading) {
+        reading = newReading
+        history = monitor.history
     }
 
     private var widgetBinding: Binding<Bool> {

@@ -1,14 +1,22 @@
 import SwiftUI
 
-/// How far back the graphs go. Chosen in Settings.
+/// How far back the graphs go, in minutes. Chosen in Settings.
 enum GraphRange: Int, CaseIterable {
     case tenMinutes = 10
     case oneHour = 60
+    case oneDay = 1440
 
     static let storageKey = "graphMinutes"
 
     var seconds: TimeInterval { TimeInterval(rawValue * 60) }
-    var name: String { self == .oneHour ? "1 hour" : "\(rawValue) minutes" }
+
+    var name: String {
+        switch self {
+        case .tenMinutes: "10 minutes"
+        case .oneHour: "1 hour"
+        case .oneDay: "24 hours"
+        }
+    }
 }
 
 /// Colours for the battery graph.
@@ -37,29 +45,25 @@ struct HistoryGraphs: View {
     @State private var hoverPosition: Double?
 
     var body: some View {
-        let end = history.samples.last?.date ?? Date()
+        let end = history.latest?.date ?? Date()
         let segments = history.segments(range: range.seconds, endingAt: end)
         let samples = segments.flatMap { $0 }
-        let hovered = hoverPosition.flatMap { nearest(to: $0, in: samples, end: end) }
+        // A day is drawn from averages: 240 points across is about as fine as the
+        // plots can show.
+        let drawn = range == .oneDay ? segments.map { $0.averaged(every: range.seconds / 240) } : segments
+        let hovered = hoverPosition.flatMap { nearest(to: $0, in: drawn.flatMap { $0 }, end: end) }
+        let marks = marks(end: end)
 
         VStack(alignment: .leading, spacing: 4) {
-            graph("Mac use", color: { _ in .blue }, value: \.watts, scale: powerScale(samples), unit: " W",
-                  summary: hovered.map { PowerReading.format($0.watts) } ?? powerSummary(samples),
-                  segments: segments, hovered: hovered, end: end)
+            graph("Mac use", color: { _ in .blue }, value: \.watts, peak: \.peakWatts, scale: powerScale(samples), unit: " W",
+                  summary: hovered.map(powerSummary) ?? powerSummary(segments),
+                  segments: drawn, hovered: hovered, marks: marks, end: end)
             graph("Battery", color: { BatteryState($0).color }, value: \.batteryPercent, scale: batteryScale(samples), unit: "%",
                   summary: hovered.map { percent($0.batteryPercent) } ?? batterySummary(samples),
-                  segments: segments, hovered: hovered, end: end)
+                  segments: drawn, hovered: hovered, marks: marks, end: end)
                 .padding(.top, 4)
-            HStack {
-                Text("\(range.name) ago")
-                Spacer()
-                if let hovered {
-                    Text(age(of: hovered, end: end)).foregroundStyle(.primary)
-                    Spacer()
-                }
-                Text("Now")
-            }
-            .padding(.trailing, HistoryPlot.labelWidth)
+            timeline(marks: marks, hovered: hovered, end: end)
+                .padding(.trailing, HistoryPlot.labelWidth)
             HStack(spacing: 12) {
                 key("Mac use", .blue)
                 key("Charging", BatteryState.charging.color)
@@ -76,12 +80,13 @@ struct HistoryGraphs: View {
     }
 
     private func graph(
-        _ title: String, color: @escaping (PowerSample) -> Color, value: (PowerSample) -> Double?, scale: ClosedRange<Double>, unit: String,
-        summary: String, segments: [[PowerSample]], hovered: PowerSample?, end: Date
+        _ title: String, color: @escaping (PowerSample) -> Color, value: (PowerSample) -> Double?,
+        peak: ((PowerSample) -> Double)? = nil, scale: ClosedRange<Double>, unit: String,
+        summary: String, segments: [[PowerSample]], hovered: PowerSample?, marks: [TimeMark], end: Date
     ) -> some View {
-        func point(_ sample: PowerSample) -> CGPoint? {
+        func point(_ sample: PowerSample, _ value: (PowerSample) -> Double?) -> CGPoint? {
             value(sample).map {
-                CGPoint(x: position(of: sample, end: end),
+                CGPoint(x: position(of: sample.date, end: end),
                         y: ($0 - scale.lowerBound) / (scale.upperBound - scale.lowerBound))
             }
         }
@@ -90,7 +95,7 @@ struct HistoryGraphs: View {
         func runs(_ segment: [PowerSample]) -> [HistoryPlot.Run] {
             var runs: [HistoryPlot.Run] = []
             for sample in segment {
-                guard let point = point(sample) else { continue }
+                guard let point = point(sample, value) else { continue }
                 let color = color(sample)
                 if let last = runs.last, last.color == color {
                     runs[runs.count - 1].points.append(point)
@@ -109,7 +114,9 @@ struct HistoryGraphs: View {
                 Text(summary)
             }
             HistoryPlot(runs: segments.flatMap(runs),
-                        hovered: hovered.flatMap { sample in point(sample).map { .init(color: color(sample), points: [$0]) } },
+                        peaks: range == .oneDay ? peak.map { peak in segments.map { $0.compactMap { point($0, peak) } } } ?? [] : [],
+                        hovered: hovered.flatMap { sample in point(sample, value).map { .init(color: color(sample), points: [$0]) } },
+                        marks: marks.map(\.position),
                         topLabel: "\(Int(scale.upperBound))\(unit)",
                         bottomLabel: "\(Int(scale.lowerBound))\(unit)",
                         hoverPosition: $hoverPosition)
@@ -126,20 +133,58 @@ struct HistoryGraphs: View {
         }
     }
 
-    /// Where a sample sits across the plots, from 0 (oldest) to 1 (now).
-    private func position(of sample: PowerSample, end: Date) -> Double {
-        1 - end.timeIntervalSince(sample.date) / range.seconds
+    /// The row under the graphs: how far back they go, or the times over a
+    /// day. While pointing, the moment under the pointer.
+    private func timeline(marks: [TimeMark], hovered: PowerSample?, end: Date) -> some View {
+        HStack {
+            Text("\(range.name) ago")
+            Spacer()
+            if let hovered {
+                Text(time(of: hovered, end: end)).foregroundStyle(.primary)
+                Spacer()
+            }
+            Text("Now")
+        }
+        .opacity(range == .oneDay && hovered == nil ? 0 : 1)
+        .overlay {
+            if range == .oneDay && hovered == nil {
+                GeometryReader { geometry in
+                    ForEach(marks.filter(\.isLabelled)) { mark in
+                        Text(mark.date.formatted(.dateTime.hour()))
+                            .fixedSize()
+                            .position(x: geometry.size.width * mark.position, y: geometry.size.height / 2)
+                    }
+                }
+            }
+        }
+    }
+
+    /// Every six hours over a day. The short ranges have none.
+    private func marks(end: Date) -> [TimeMark] {
+        guard range == .oneDay else { return [] }
+        let calendar = Calendar.current
+        let start = end.addingTimeInterval(-range.seconds)
+        return [start, end].flatMap { day in
+            [0, 6, 12, 18].compactMap { calendar.date(bySettingHour: $0, minute: 0, second: 0, of: day) }
+        }
+        .filter { $0 > start && $0 < end }
+        .map { TimeMark(date: $0, position: position(of: $0, end: end)) }
+    }
+
+    /// Where a moment sits across the plots, from 0 (oldest) to 1 (now).
+    private func position(of date: Date, end: Date) -> Double {
+        1 - end.timeIntervalSince(date) / range.seconds
     }
 
     private func nearest(to target: Double, in samples: [PowerSample], end: Date) -> PowerSample? {
-        func distance(_ sample: PowerSample) -> Double { abs(position(of: sample, end: end) - target) }
+        func distance(_ sample: PowerSample) -> Double { abs(position(of: sample.date, end: end) - target) }
         return samples.min { distance($0) < distance($1) }
     }
 
     // Scales end on whole tens, so they don't keep shifting.
 
     private func powerScale(_ samples: [PowerSample]) -> ClosedRange<Double> {
-        let peak = samples.map(\.watts).max() ?? 0
+        let peak = samples.map(\.peakWatts).max() ?? 0
         return 0...max((peak / 10).rounded(.up) * 10, 10)
     }
 
@@ -151,15 +196,31 @@ struct HistoryGraphs: View {
         return min((low / 10).rounded(.down) * 10, top - 10)...top
     }
 
-    private func powerSummary(_ samples: [PowerSample]) -> String {
-        guard samples.count > 1, let peak = samples.map(\.watts).max() else { return "Collecting readings…" }
-        let average = samples.map(\.watts).reduce(0, +) / Double(samples.count)
-        return "Average \(PowerReading.format(average)) · Peak \(PowerReading.format(peak))"
+    private func powerSummary(_ segments: [[PowerSample]]) -> String {
+        // Weighted by time, because samples can be seconds or a minute apart.
+        var time = 0.0, total = 0.0
+        for segment in segments {
+            for (sample, next) in zip(segment, segment.dropFirst()) {
+                let seconds = next.date.timeIntervalSince(sample.date)
+                time += seconds
+                total += seconds * (sample.watts + next.watts) / 2
+            }
+        }
+        guard time > 0, let peak = segments.joined().map(\.peakWatts).max() else { return "Collecting readings…" }
+        return "Average \(PowerReading.format(total / time)) · Peak \(PowerReading.format(peak))"
+    }
+
+    private func powerSummary(_ sample: PowerSample) -> String {
+        range == .oneDay
+            ? "Average \(PowerReading.format(sample.watts)) · Peak \(PowerReading.format(sample.peakWatts))"
+            : PowerReading.format(sample.watts)
     }
 
     private func batterySummary(_ samples: [PowerSample]) -> String {
         let levels = samples.compactMap(\.batteryPercent)
         guard let first = levels.first, let last = levels.last else { return percent(nil) }
+        // The battery may have gone up and down many times in a day.
+        if range == .oneDay { return "Lowest \(percent(levels.min())) · Highest \(percent(levels.max()))" }
         return first == last ? percent(last) : "\(percent(first)) to \(percent(last))"
     }
 
@@ -167,7 +228,8 @@ struct HistoryGraphs: View {
         level.map { "\(Int($0))%" } ?? "–"
     }
 
-    private func age(of sample: PowerSample, end: Date) -> String {
+    private func time(of sample: PowerSample, end: Date) -> String {
+        if range == .oneDay { return sample.date.formatted(.dateTime.hour().minute()) }
         let seconds = Int(end.timeIntervalSince(sample.date).rounded())
         return switch seconds {
         case 0: "Latest"
@@ -175,6 +237,16 @@ struct HistoryGraphs: View {
         default: "\(seconds / 60) min ago"
         }
     }
+}
+
+/// A time marked across the graphs, from 0 (left) to 1 (right).
+private struct TimeMark: Identifiable {
+    let date: Date
+    let position: Double
+
+    var id: Date { date }
+    /// Whether there is room for its text, which is centred under its line.
+    var isLabelled: Bool { (0.07...0.93).contains(position) }
 }
 
 /// A filled line. Points run from 0 to 1 in both directions, bottom left first.
@@ -188,8 +260,12 @@ private struct HistoryPlot: View {
     static let labelWidth: CGFloat = 38
 
     let runs: [Run]
+    /// Tops of the paler area showing how far readings went above their average.
+    let peaks: [[CGPoint]]
     /// The point under the pointer, as a run of one.
     let hovered: Run?
+    /// Where to draw upright lines, from 0 to 1.
+    let marks: [Double]
     let topLabel: String
     let bottomLabel: String
     @Binding var hoverPosition: Double?
@@ -209,7 +285,7 @@ private struct HistoryPlot: View {
     }
 
     private var plot: some View {
-        Canvas { [runs, hovered] context, size in
+        Canvas { [runs, peaks, hovered, marks] context, size in
             func place(_ point: CGPoint) -> CGPoint {
                 // Inset by a point, so lines along the edges aren't cut in half.
                 CGPoint(x: size.width * point.x, y: 1 + (size.height - 2) * (1 - point.y))
@@ -220,14 +296,35 @@ private struct HistoryPlot: View {
                 context.stroke(line, with: .color(.secondary.opacity(0.35)), lineWidth: 0.5)
             }
 
-            for run in runs {
-                let points = run.points.map(place)
-                guard let first = points.first, let last = points.last else { continue }
-                let line = Path { $0.addLines(points) }
+            for mark in marks {
+                let x = size.width * mark
+                let line = Path { $0.move(to: CGPoint(x: x, y: 0)); $0.addLine(to: CGPoint(x: x, y: size.height)) }
+                context.stroke(line, with: .color(.secondary.opacity(0.35)), lineWidth: 0.5)
+            }
+
+            /// The line, and the area below it. A single point becomes a sliver,
+            /// so a short spell awake still shows.
+            func shape(_ points: [CGPoint]) -> (line: Path, area: Path)? {
+                guard let first = points.first, var last = points.last else { return nil }
+                var line = Path { $0.addLines(points) }
+                if points.count == 1 {
+                    last.x += 1
+                    line.addLine(to: last)
+                }
                 var area = line
                 area.addLine(to: CGPoint(x: last.x, y: size.height))
                 area.addLine(to: CGPoint(x: first.x, y: size.height))
                 area.closeSubpath()
+                return (line, area)
+            }
+
+            for peak in peaks {
+                guard let (_, area) = shape(peak.map(place)) else { continue }
+                context.fill(area, with: .color(.blue.opacity(0.18)))
+            }
+
+            for run in runs {
+                guard let (line, area) = shape(run.points.map(place)) else { continue }
                 context.fill(area, with: .color(run.color.opacity(0.25)))
                 context.stroke(line, with: .color(run.color), style: StrokeStyle(lineWidth: 1.5, lineJoin: .round))
             }

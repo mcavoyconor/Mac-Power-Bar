@@ -9,7 +9,7 @@ final class PowerMonitor: ObservableObject {
 
     @Published private(set) var reading = PowerReading()
     /// Not published itself: it only ever changes along with `reading`.
-    private(set) var history = PowerHistory()
+    private(set) var history: PowerHistory
 
     /// Seconds between readings. Remembered between launches.
     @Published var interval: Double {
@@ -20,6 +20,7 @@ final class PowerMonitor: ObservableObject {
     }
 
     private let reader = PowerReader()
+    private let historyFile = HistoryFile()
     private let activity: any NSObjectProtocol
     private var timer: Timer?
 
@@ -29,6 +30,8 @@ final class PowerMonitor: ObservableObject {
         activity = ProcessInfo.processInfo.beginActivity(
             options: .userInitiatedAllowingIdleSystemSleep, reason: "Showing live power readings")
 
+        history = PowerHistory(minutes: historyFile.load())
+
         let saved = UserDefaults.standard.double(forKey: Self.intervalKey)
         interval = Self.intervalChoices.contains(saved) ? saved : 1
         startTimer()
@@ -37,9 +40,12 @@ final class PowerMonitor: ObservableObject {
     func refresh() {
         let newReading = reader.read()
         if let watts = newReading.systemWatts {
-            history.add(PowerSample(date: Date(), watts: watts,
-                                    batteryPercent: newReading.batteryPercent.map(Double.init),
-                                    isDraining: newReading.isBatteryDraining))
+            let sample = PowerSample(date: Date(), watts: watts,
+                                     batteryPercent: newReading.batteryPercent.map(Double.init),
+                                     isDraining: newReading.isBatteryDraining)
+            if let minute = history.add(sample) {
+                historyFile.add(minute, history: history.minutes)
+            }
         }
         reading = newReading
     }
