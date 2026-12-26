@@ -24,6 +24,7 @@ struct MenuBarPanel: View {
     @State private var isOpen = false
     @State private var reading = PowerReading()
     @State private var history = PowerHistory()
+    @State private var devices: [DeviceBattery] = []
     @Environment(\.openSettings) private var openSettings
 
     var body: some View {
@@ -53,6 +54,11 @@ struct MenuBarPanel: View {
                 HistoryGraphs(history: history)
                 Divider()
             }
+            if !devices.isEmpty {
+                Text("Devices").font(.callout.weight(.semibold)).foregroundStyle(.secondary)
+                DeviceRings(devices: devices)
+                Divider()
+            }
             VStack(spacing: 0) {
                 PanelButton(title: "Settings…") {
                     // Bring the app forward, or the window can open behind others.
@@ -78,6 +84,7 @@ struct MenuBarPanel: View {
     private func show(_ newReading: PowerReading) {
         reading = newReading
         history = monitor.history
+        devices = monitor.devices
     }
 }
 

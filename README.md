@@ -39,6 +39,13 @@ for other times. One average a minute is saved in
 `~/Library/Application Support/Power Widget/history.csv`, and old ones are deleted
 after a day or two.
 
+### Devices
+
+Rings show the battery levels of AirPods, their case, Magic Mouse, Magic Keyboard
+and other accessories that macOS reports. A ring turns red at 20% or below, and a
+bolt means it is charging. Point at one for its full name and the level of each
+AirPod.
+
 ## Develop in VS Code
 
 - **Cmd+Shift+B** rebuilds the app and reopens it with your changes.
@@ -58,6 +65,9 @@ after a day or two.
 - `ChargeLimit.swift` reads the charge limit from `pmset -g battlimit`, at most every
   30 seconds. Apple does not document this. If a macOS update removes it, times go
   back to being for a full charge.
+- `DeviceReader.swift` reads accessory batteries from the same macOS list that
+  `pmset -g accps` prints, and `DeviceRings.swift` draws them. That call is
+  undocumented too. If it goes away, the rings are hidden.
 - `PowerMonitor.swift` takes readings at the chosen interval and shares them with
   `MenuBarView.swift` (the menu bar item and its panel). `PowerText.swift` holds
   the panel's wording.
