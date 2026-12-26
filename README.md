@@ -13,8 +13,12 @@ Needs macOS 15 or later, an Apple silicon MacBook, and the Xcode Command Line To
 ```
 
 Then open **Power Widget** from Spotlight or the Dock. Drag it anywhere; it stays
-on top of other windows, on every Space and over full-screen apps. Closing the
-window quits the app, so nothing is left running.
+on top of other windows, on every Space and over full-screen apps.
+
+The menu bar shows live watts too: charger power with a bolt when plugged in,
+otherwise what the Mac is using from its battery. Click it for a panel with the
+full details, a switch for the floating widget, and **Quit Power Widget**. Closing
+the widget only hides it, so quit from the panel to stop the app.
 
 ## Develop in VS Code
 
@@ -31,4 +35,6 @@ window quits the app, so nothing is left running.
   includes conversion losses.
 - `PowerReader.swift` combines those with the charger's rating and the battery
   level from IOKit.
-- `WidgetView.swift` is the SwiftUI window.
+- `PowerMonitor.swift` takes a reading every second and shares it with
+  `WidgetView.swift` (the window) and `MenuBarView.swift` (the menu bar item and
+  its panel). `PowerText.swift` holds the wording they share.
