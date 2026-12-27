@@ -3,6 +3,8 @@
 #   ./build.sh run      also quits the running copy and opens the new build
 #   ./build.sh install  also copies it to /Applications, and reopens it if it was running
 #   ./build.sh test     only runs the tests
+#   ./build.sh bundle <folder> [swift build options]
+#                       puts the app in <folder> instead, for the Homebrew formula
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -25,6 +27,11 @@ name="Power Widget.app"
 # Keep the app outside the repo: in a synced folder such as Documents, iCloud
 # leaves old copies like "Power Widget 2.app" behind, and Spotlight finds them all.
 output="$HOME/Library/Caches/Power Widget Build"
+options=(-c release)
+if [[ "${1:-}" == "bundle" ]]; then
+    output="${2:?usage: ./build.sh bundle <folder> [swift build options]}"
+    options+=("${@:3}")
+fi
 
 # Quits the running copy, or "open" would only bring it forward. Fails if there
 # isn't one.
@@ -44,9 +51,9 @@ staging="$(mktemp -d)"
 trap 'rm -rf "$staging"' EXIT
 app="$staging/$name"
 
-swift build -c release
+swift build "${options[@]}"
 mkdir -p "$app/Contents/MacOS"
-cp "$(swift build -c release --show-bin-path)/PowerWidget" "$app/Contents/MacOS/PowerWidget"
+cp "$(swift build "${options[@]}" --show-bin-path)/PowerWidget" "$app/Contents/MacOS/PowerWidget"
 
 cat > "$app/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>

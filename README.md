@@ -6,15 +6,32 @@ what is going into or out of the battery.
 
 Needs macOS 15 or later, an Apple silicon MacBook, and the Xcode Command Line Tools.
 
-## Use
+## Install
+
+With [Homebrew](https://brew.sh), which builds the app on your Mac:
+
+```bash
+brew install mcavoyconor/tap/power-widget
+```
+
+Then run the two commands it prints, which copy the app to Applications. To update,
+run `brew upgrade power-widget`, quit the app and run those two commands again. If
+Homebrew says your Command Line Tools are too outdated, update them in System
+Settings > General > Software Update.
+
+Or without Homebrew, from a copy of this repo:
 
 ```bash
 ./build.sh install
 ```
 
-Then open **Power Widget** from Spotlight. It lives in the menu bar, with no Dock
-icon or window. To update, run the same command again. If the app is running, it is
-reopened as the new version.
+To update, run the same command again. If the app is running, it is reopened as the
+new version.
+
+## Use
+
+Open **Power Widget** from Spotlight. It lives in the menu bar, with no Dock icon or
+window.
 
 The menu bar shows live watts: charger power with a bolt when plugged in, otherwise
 what the Mac is using from its battery. Click it for a panel with the full details,
@@ -61,6 +78,12 @@ rm -r ~/Library/Application\ Support/Power\ Widget
 defaults delete local.powerwidget
 ```
 
+If you installed it with Homebrew, also run:
+
+```bash
+brew uninstall power-widget
+```
+
 ## Develop in VS Code
 
 - **Cmd+Shift+B** rebuilds the app and reopens it with your changes.
@@ -71,6 +94,14 @@ defaults delete local.powerwidget
   Command Line Tools.
 - `./build.sh` on its own builds the app in `~/Library/Caches/Power Widget Build`
   without opening it.
+
+## Release a new version
+
+1. Raise the version in `build.sh` and the tag in `Formula/power-widget.rb`, and
+   commit.
+2. Tag that commit to match, such as `v1.1`, and push both.
+3. Copy `Formula/power-widget.rb` to the `Formula` folder of the `homebrew-tap` repo
+   and push it. Homebrew only reads it from there.
 
 ## How it works
 
@@ -99,3 +130,7 @@ defaults delete local.powerwidget
   out what the graphs show, and `HistoryPlot.swift` draws each one.
 - `PowerWidgetApp.swift` is where the app starts. `AppSettings.swift` lists every
   setting with its default, and `SettingsView.swift` is the window that changes them.
+
+## License
+
+[MIT](LICENSE)
