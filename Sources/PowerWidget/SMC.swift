@@ -24,7 +24,6 @@ final class SMC {
     }
 
     private static let callSelector: UInt32 = 2
-    private static let floatType = fourCharCode("flt ")
 
     init?() {
         let service = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("AppleSMC"))
@@ -37,18 +36,29 @@ final class SMC {
         IOServiceClose(connection)
     }
 
-    /// Reads a floating point sensor such as "PDTR", or nil if it is missing.
-    func readFloat(_ name: String) -> Double? {
+    /// Reads a sensor such as "PDTR", or nil if it is missing.
+    func read(_ name: String) -> Double? {
         let key = Self.fourCharCode(name)
 
         guard let info = call(key: key, command: Command.readKeyInfo) else { return nil }
         let size = info.loadUnaligned(fromByteOffset: Offset.dataSize, as: UInt32.self)
         let type = info.loadUnaligned(fromByteOffset: Offset.dataType, as: UInt32.self)
-        guard type == Self.floatType, size == 4 else { return nil }
+        guard size <= Offset.total - Offset.bytes,
+              let value = call(key: key, command: Command.readValue, dataSize: size)
+        else { return nil }
+        return Self.decode(Array(value[Offset.bytes..<Offset.bytes + Int(size)]), type: type)
+    }
 
-        guard let value = call(key: key, command: Command.readValue, dataSize: size) else { return nil }
-        let float = value.loadUnaligned(fromByteOffset: Offset.bytes, as: Float.self)
-        return float.isFinite ? Double(float) : nil
+    /// Numbers are little-endian on Apple silicon. Nil for types the app doesn't use.
+    static func decode(_ bytes: [UInt8], type: UInt32) -> Double? {
+        switch (type, bytes.count) {
+        case (fourCharCode("flt "), 4):
+            let float = bytes.loadUnaligned(fromByteOffset: 0, as: Float.self)
+            return float.isFinite ? Double(float) : nil
+        case (fourCharCode("ui16"), 2): return Double(bytes.loadUnaligned(fromByteOffset: 0, as: UInt16.self))
+        case (fourCharCode("si16"), 2): return Double(bytes.loadUnaligned(fromByteOffset: 0, as: Int16.self))
+        default: return nil
+        }
     }
 
     private func call(key: UInt32, command: UInt8, dataSize: UInt32 = 0) -> [UInt8]? {
@@ -68,7 +78,7 @@ final class SMC {
         return output
     }
 
-    private static func fourCharCode(_ string: String) -> UInt32 {
+    static func fourCharCode(_ string: String) -> UInt32 {
         string.utf8.reduce(0) { $0 << 8 | UInt32($1) }
     }
 }

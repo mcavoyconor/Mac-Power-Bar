@@ -12,12 +12,15 @@ struct PowerReading {
     var batteryPercent: Int?
     var batteryTime: BatteryTime?
     var adapter: Adapter?
+    /// Used instead of the sensors just after plugging in or unplugging.
+    var heldSystemWatts: Double?
 
     /// Power the whole Mac is using: whatever comes from the charger and the
     /// battery combined, including conversion losses. The SMC also has its own
-    /// sensor for this (PSTR), but it lags the battery sensor by about a second
-    /// and reads about 1 W lower, so the numbers would not add up.
+    /// sensor for this (PSTR), but it shows the same thing about half a second
+    /// later, so the numbers would not add up.
     var systemWatts: Double? {
+        if let heldSystemWatts { return heldSystemWatts }
         guard let batteryWatts else { return nil }
         guard isPluggedIn else { return max(batteryWatts, 0) }
         return chargerWatts.map { max($0 + batteryWatts, 0) }
@@ -125,24 +128,27 @@ final class PowerReader {
                 .takeRetainedValue() as? T
         }
 
-        reading.isPluggedIn = property("ExternalConnected") ?? false
+        // Both change when plugging in, but the raw one notices unplugging about a
+        // second sooner, before the sensors start to change.
+        reading.isPluggedIn = property("ExternalConnected") ?? false && property("AppleRawExternalConnected") ?? true
         reading.batteryPercent = property("CurrentCapacity")
-        reading.batteryWatts = readBatteryWatts(isPluggedIn: reading.isPluggedIn)
+        reading.batteryWatts = readBatteryWatts()
         reading.batteryTime = readBatteryTime(isPluggedIn: reading.isPluggedIn, isCharging: reading.isBatteryCharging)
 
         if reading.isPluggedIn {
-            reading.chargerWatts = smc?.readFloat("PDTR")
+            reading.chargerWatts = smc?.read("PDTR")
             reading.adapter = readAdapter()
         }
         return reading
     }
 
     /// Positive while the battery is draining, negative while it is charging.
-    private func readBatteryWatts(isPluggedIn: Bool) -> Double? {
-        // PPBR only covers the battery's output, so it is wrong while charging.
-        guard isPluggedIn else { return smc?.readFloat("PPBR") }
-        guard let volts = smc?.readFloat("SBAV"), let amps = smc?.readFloat("SBAC") else { return nil }
-        return volts * amps
+    private func readBatteryWatts() -> Double? {
+        // SBAV and SBAC hold the same measurement, but about a second later. That is
+        // long enough to be out of step with the charger sensor when the load changes.
+        guard let millivolts = smc?.read("B0AV"), let milliamps = smc?.read("B0AC") else { return nil }
+        // The current is positive while charging.
+        return -millivolts * milliamps / 1_000_000
     }
 
     private func readBatteryTime(isPluggedIn: Bool, isCharging: Bool) -> PowerReading.BatteryTime? {

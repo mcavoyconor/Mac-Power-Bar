@@ -74,12 +74,13 @@ defaults delete local.powerwidget
 
 ## How it works
 
-- `SMC.swift` reads the live power sensors: `PDTR` (from charger), `PPBR` (from
-  battery, when unplugged), and `SBAV` and `SBAC` (battery volts and amps, when
-  plugged in). Apple does not document these, so a macOS update or a different
-  model could change them. A missing sensor shows as "–".
+- `SMC.swift` reads the live power sensors: `PDTR` (from charger), and `B0AV` and
+  `B0AC` (battery millivolts and milliamps). Apple does not document these, so a
+  macOS update or a different model could change them. A missing sensor shows as "–".
 - "Mac is using" is charger plus battery power, so the numbers add up. It
-  includes conversion losses.
+  includes conversion losses. For a few seconds after plugging in or unplugging, the
+  sensors don't agree, so `PlugChange.swift` keeps the last good figure and leaves
+  those readings out of the graphs.
 - `PowerReader.swift` combines those with the charger's rating and the battery
   level from IOKit.
 - `ChargeLimit.swift` reads the charge limit from `pmset -g battlimit`, at most every

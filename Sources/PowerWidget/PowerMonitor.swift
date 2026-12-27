@@ -19,10 +19,12 @@ final class PowerMonitor: ObservableObject {
     }
 
     private let reader = PowerReader()
+    private var plugChange = PlugChange()
     private let deviceReader = DeviceReader()
     private let historyFile = HistoryFile()
     private let activity: any NSObjectProtocol
     private var timer: Timer?
+    private var settledTimer: Timer?
 
     init() {
         // Without this, macOS slows the timer down (App Nap), because the app has
@@ -38,8 +40,10 @@ final class PowerMonitor: ObservableObject {
     }
 
     func refresh() {
-        let newReading = reader.read()
-        if let watts = newReading.systemWatts {
+        var newReading = reader.read()
+        let settlingTime = plugChange.hold(&newReading, at: ProcessInfo.processInfo.systemUptime)
+        refreshOnceSettled(in: settlingTime)
+        if settlingTime == nil, let watts = newReading.systemWatts {
             let sample = PowerSample(date: Date(), watts: watts,
                                      batteryPercent: newReading.batteryPercent.map(Double.init),
                                      isDraining: newReading.isBatteryDraining)
@@ -54,6 +58,19 @@ final class PowerMonitor: ObservableObject {
     /// the panel is closed.
     func readDevices() -> [DeviceBattery] {
         deviceReader.read()
+    }
+
+    /// So that a held figure isn't left showing until the next reading, which can be
+    /// 30 seconds away.
+    private func refreshOnceSettled(in time: TimeInterval?) {
+        settledTimer?.invalidate()
+        settledTimer = nil
+        guard let time, time < interval else { return }
+        let timer = Timer(timeInterval: time, repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated { self?.refresh() }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        settledTimer = timer
     }
 
     private func startTimer() {
