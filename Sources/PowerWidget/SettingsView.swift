@@ -32,20 +32,22 @@ struct SettingsView: View {
         .navigationTitle("Settings")
         // Blends the title bar into the window.
         .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
-        .background(SpaceBehavior())
-        .background(CenteredWindow())
+        .background(WindowPlacement())
     }
 }
 
-/// Opens the window in the middle of the screen. Left to itself, macOS puts it
-/// back where it was last, which can be underneath the menu bar panel.
-private struct CenteredWindow: NSViewRepresentable {
-    func makeNSView(context: Context) -> NSView { CenteringView() }
+/// Opens the window in the middle of the Space in use, including over full-screen
+/// apps. Left to itself, macOS can switch to another Space, or put the window back
+/// where it was last, which can be underneath the menu bar panel. SwiftUI has no
+/// modifier for the Space, so this reaches the underlying NSWindow.
+private struct WindowPlacement: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSView { PlacingView() }
     func updateNSView(_ view: NSView, context: Context) {}
 
-    private final class CenteringView: NSView {
+    private final class PlacingView: NSView {
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
+            window?.collectionBehavior = [.moveToActiveSpace, .canJoinAllApplications, .fullScreenAuxiliary]
             // Wait until macOS has restored the old position, then replace it.
             DispatchQueue.main.async { [weak self] in self?.window?.center() }
         }

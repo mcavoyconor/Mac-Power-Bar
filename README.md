@@ -74,7 +74,7 @@ AirPod. You can turn them off in Settings.
   `MenuBarView.swift` (the menu bar item and its panel). `PowerText.swift` holds
   the panel's wording.
 - `PowerHistory.swift` keeps every reading from the last hour and a day of minute
-  averages, `HistoryFile.swift` saves the averages, and `HistoryGraphs.swift` draws
-  them.
+  averages, and `HistoryFile.swift` saves the averages. `HistoryGraphs.swift` works
+  out what the graphs show, and `HistoryPlot.swift` draws each one.
 - `AppSettings.swift` lists every setting with its default, and `SettingsView.swift`
   is the window that changes them.
