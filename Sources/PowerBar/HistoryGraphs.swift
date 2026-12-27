@@ -218,7 +218,7 @@ private struct HoverableGraphs: View {
     let marks: [TimeMark]
     let span: GraphSpan
     /// Pointer position across the plots, from 0 (left) to 1 (right).
-    @State private var hoverPosition: Double?
+    @ViewState private var hoverPosition: Double?
 
     var body: some View {
         let hovered = hoverPosition.flatMap(nearest)

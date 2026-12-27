@@ -22,10 +22,10 @@ struct MenuBarPanel: View {
     @AppStorage(AppSettings.showsPowerGraph) private var showsPowerGraph
     @AppStorage(AppSettings.showsBatteryGraph) private var showsBatteryGraph
     @AppStorage(AppSettings.showsDevices) private var showsDevices
-    @State private var isOpen = false
-    @State private var reading = PowerReading()
-    @State private var history = PowerHistory()
-    @State private var devices: [DeviceBattery] = []
+    @ViewState private var isOpen = false
+    @ViewState private var reading = PowerReading()
+    @ViewState private var history = PowerHistory()
+    @ViewState private var devices: [DeviceBattery] = []
     @Environment(\.openSettings) private var openSettings
 
     var body: some View {
@@ -119,7 +119,7 @@ private struct PowerRow: View {
 private struct PanelButton: View {
     let title: String
     let action: () -> Void
-    @State private var isHovering = false
+    @ViewState private var isHovering = false
 
     var body: some View {
         Button(action: action) {

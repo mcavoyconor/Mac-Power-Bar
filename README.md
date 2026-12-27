@@ -130,6 +130,8 @@ brew uninstall mac-power-bar
   out what the graphs show, and `HistoryPlot.swift` draws each one.
 - `PowerBarApp.swift` is where the app starts. `AppSettings.swift` lists every
   setting with its default, and `SettingsView.swift` is the window that changes them.
+- `ViewState.swift` stands in for SwiftUI's `@State`, which the Command Line Tools
+  can't build without Xcode since the macOS 27 SDK. Use `@ViewState` instead.
 
 ## License
 

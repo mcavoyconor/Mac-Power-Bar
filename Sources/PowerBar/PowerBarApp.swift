@@ -2,7 +2,7 @@ import SwiftUI
 
 @main
 struct PowerBarApp: App {
-    @State private var monitor = PowerMonitor()
+    @ViewState private var monitor = PowerMonitor()
 
     var body: some Scene {
         MenuBarExtra {
