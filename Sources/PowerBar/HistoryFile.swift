@@ -3,7 +3,7 @@ import Foundation
 /// Keeps the minute averages on disk, so the graphs survive a restart. It is a
 /// plain CSV file with one line a minute, under 100 KB.
 final class HistoryFile {
-    static let standardURL = URL.applicationSupportDirectory.appending(path: "Power Widget/history.csv")
+    static let standardURL = URL.applicationSupportDirectory.appending(path: "Power Bar/history.csv")
     private static let header = "time,average_watts,peak_watts,battery_percent,draining"
 
     private let url: URL

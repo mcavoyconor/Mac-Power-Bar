@@ -1,5 +1,5 @@
 import Testing
-@testable import PowerWidget
+@testable import PowerBar
 
 /// Figures are from a real MacBook being plugged in and unplugged.
 struct PlugChangeTests {

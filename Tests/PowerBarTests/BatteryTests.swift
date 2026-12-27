@@ -1,6 +1,6 @@
 import IOKit.ps
 import Testing
-@testable import PowerWidget
+@testable import PowerBar
 
 struct BatteryTimeTests {
     /// The battery as macOS describes it.

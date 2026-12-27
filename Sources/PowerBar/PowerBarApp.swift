@@ -1,7 +1,7 @@
 import SwiftUI
 
 @main
-struct PowerWidgetApp: App {
+struct PowerBarApp: App {
     @State private var monitor = PowerMonitor()
 
     var body: some Scene {

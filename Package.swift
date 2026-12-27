@@ -2,10 +2,10 @@
 import PackageDescription
 
 let package = Package(
-    name: "PowerWidget",
+    name: "PowerBar",
     platforms: [.macOS(.v15)],
     targets: [
-        .executableTarget(name: "PowerWidget"),
-        .testTarget(name: "PowerWidgetTests", dependencies: ["PowerWidget"])
+        .executableTarget(name: "PowerBar"),
+        .testTarget(name: "PowerBarTests", dependencies: ["PowerBar"])
     ]
 )

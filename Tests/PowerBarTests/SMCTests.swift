@@ -1,5 +1,5 @@
 import Testing
-@testable import PowerWidget
+@testable import PowerBar
 
 struct SMCTests {
     private func decode(_ bytes: [UInt8], _ type: String) -> Double? {

@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import PowerWidget
+@testable import PowerBar
 
 /// A fixed, whole minute, so results don't depend on when the tests run.
 private let start = Date(timeIntervalSince1970: 1_800_000_000)
@@ -61,7 +61,7 @@ struct GraphRangeTests {
 
 /// Each test gets its own temporary folder.
 final class HistoryFileTests {
-    private let folder = FileManager.default.temporaryDirectory.appending(path: "PowerWidgetTests-\(UUID().uuidString)")
+    private let folder = FileManager.default.temporaryDirectory.appending(path: "PowerBarTests-\(UUID().uuidString)")
     private var url: URL { folder.appending(path: "history.csv") }
     private let now = start.addingTimeInterval(600)
 

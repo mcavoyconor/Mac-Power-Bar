@@ -4,21 +4,21 @@
             "type": "swift",
             "request": "launch",
             "args": [],
-            "cwd": "${workspaceFolder:Mac-Power-Widget}",
-            "name": "Debug PowerWidget",
-            "target": "PowerWidget",
+            "cwd": "${workspaceFolder}",
+            "name": "Debug PowerBar",
+            "target": "PowerBar",
             "configuration": "debug",
-            "preLaunchTask": "swift: Build Debug PowerWidget"
+            "preLaunchTask": "swift: Build Debug PowerBar"
         },
         {
             "type": "swift",
             "request": "launch",
             "args": [],
-            "cwd": "${workspaceFolder:Mac-Power-Widget}",
-            "name": "Release PowerWidget",
-            "target": "PowerWidget",
+            "cwd": "${workspaceFolder}",
+            "name": "Release PowerBar",
+            "target": "PowerBar",
             "configuration": "release",
-            "preLaunchTask": "swift: Build Release PowerWidget"
+            "preLaunchTask": "swift: Build Release PowerBar"
         }
     ]
 }

@@ -1,4 +1,4 @@
-# Mac Power Widget
+# Power Bar
 
 A menu bar app that shows how many watts your Mac is drawing from its charger,
 updated live. It also shows the charger's rated maximum, what the Mac is using, and
@@ -11,11 +11,11 @@ Needs macOS 15 or later, an Apple silicon MacBook, and the Xcode Command Line To
 With [Homebrew](https://brew.sh), which builds the app on your Mac:
 
 ```bash
-brew install mcavoyconor/tap/power-widget
+brew install mcavoyconor/tap/mac-power-bar
 ```
 
 Then run the two commands it prints, which copy the app to Applications. To update,
-run `brew upgrade power-widget`, quit the app and run those two commands again. If
+run `brew upgrade mac-power-bar`, quit the app and run those two commands again. If
 Homebrew says your Command Line Tools are too outdated, update them in System
 Settings > General > Software Update.
 
@@ -30,12 +30,12 @@ new version.
 
 ## Use
 
-Open **Power Widget** from Spotlight. It lives in the menu bar, with no Dock icon or
+Open **Power Bar** from Spotlight. It lives in the menu bar, with no Dock icon or
 window.
 
 The menu bar shows live watts: charger power with a bolt when plugged in, otherwise
 what the Mac is using from its battery. Click it for a panel with the full details,
-**Settings…** and **Quit Power Widget**.
+**Settings…** and **Quit Power Bar**.
 
 The panel also shows time left on battery, or time to full while charging. If you
 have set a charge limit in System Settings, such as 80%, it shows the time to that
@@ -55,7 +55,7 @@ History is still saved while the graphs are off.
 Over 1 hour and 24 hours the lines are averages, with a paler area up to the highest
 reading. Readings only happen while the app is open and the Mac is awake, so there
 are gaps for other times. One average a minute is saved in
-`~/Library/Application Support/Power Widget/history.csv`, and old ones are deleted
+`~/Library/Application Support/Power Bar/history.csv`, and old ones are deleted
 after a day or two.
 
 ### Devices
@@ -71,17 +71,17 @@ Quit the app and drag it from Applications to the Bin. To remove its saved histo
 and settings too:
 
 ```bash
-rm -r ~/Library/Application\ Support/Power\ Widget
+rm -r ~/Library/Application\ Support/Power\ Bar
 ```
 
 ```bash
-defaults delete local.powerwidget
+defaults delete io.github.mcavoyconor.powerbar
 ```
 
 If you installed it with Homebrew, also run:
 
 ```bash
-brew uninstall power-widget
+brew uninstall mac-power-bar
 ```
 
 ## Develop in VS Code
@@ -92,15 +92,15 @@ brew uninstall power-widget
 - `./build.sh test` in the terminal runs the tests, which are in `Tests`. Plain
   `swift test` only works with Xcode, because it can't find Swift Testing in the
   Command Line Tools.
-- `./build.sh` on its own builds the app in `~/Library/Caches/Power Widget Build`
+- `./build.sh` on its own builds the app in `~/Library/Caches/Power Bar Build`
   without opening it.
 
 ## Release a new version
 
-1. Raise the version in `build.sh` and the tag in `Formula/power-widget.rb`, and
+1. Raise the version in `build.sh` and the tag in `Formula/mac-power-bar.rb`, and
    commit.
 2. Tag that commit to match, such as `v1.1`, and push both.
-3. Copy `Formula/power-widget.rb` to the `Formula` folder of the `homebrew-tap` repo
+3. Copy `Formula/mac-power-bar.rb` to the `Formula` folder of the `homebrew-tap` repo
    and push it. Homebrew only reads it from there.
 
 ## How it works
@@ -128,7 +128,7 @@ brew uninstall power-widget
 - `PowerHistory.swift` keeps every reading from the last hour and a day of minute
   averages, and `HistoryFile.swift` saves the averages. `HistoryGraphs.swift` works
   out what the graphs show, and `HistoryPlot.swift` draws each one.
-- `PowerWidgetApp.swift` is where the app starts. `AppSettings.swift` lists every
+- `PowerBarApp.swift` is where the app starts. `AppSettings.swift` lists every
   setting with its default, and `SettingsView.swift` is the window that changes them.
 
 ## License

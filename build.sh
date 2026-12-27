@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds "Power Widget.app" in ~/Library/Caches/Power Widget Build.
+# Builds "Power Bar.app" in ~/Library/Caches/Power Bar Build.
 #   ./build.sh run      also quits the running copy and opens the new build
 #   ./build.sh install  also copies it to /Applications, and reopens it if it was running
 #   ./build.sh test     only runs the tests
@@ -22,11 +22,11 @@ if [[ "${1:-}" == "test" ]]; then
     exec swift test ${flags[@]+"${flags[@]}"}
 fi
 
-name="Power Widget.app"
+name="Power Bar.app"
 
 # Keep the app outside the repo: in a synced folder such as Documents, iCloud
-# leaves old copies like "Power Widget 2.app" behind, and Spotlight finds them all.
-output="$HOME/Library/Caches/Power Widget Build"
+# leaves old copies like "Power Bar 2.app" behind, and Spotlight finds them all.
+output="$HOME/Library/Caches/Power Bar Build"
 options=(-c release)
 if [[ "${1:-}" == "bundle" ]]; then
     output="${2:?usage: ./build.sh bundle <folder> [swift build options]}"
@@ -36,12 +36,12 @@ fi
 # Quits the running copy, or "open" would only bring it forward. Fails if there
 # isn't one.
 quit_running() {
-    pkill -U "$UID" -x PowerWidget || return 1
+    pkill -U "$UID" -x PowerBar || return 1
     for _ in {1..50}; do
-        pgrep -U "$UID" -x PowerWidget > /dev/null || return 0
+        pgrep -U "$UID" -x PowerBar > /dev/null || return 0
         sleep 0.1
     done
-    echo "Power Widget did not quit. Close it (or stop the debugger) and try again." >&2
+    echo "Power Bar did not quit. Close it (or stop the debugger) and try again." >&2
     exit 1
 }
 
@@ -53,16 +53,16 @@ app="$staging/$name"
 
 swift build "${options[@]}"
 mkdir -p "$app/Contents/MacOS"
-cp "$(swift build "${options[@]}" --show-bin-path)/PowerWidget" "$app/Contents/MacOS/PowerWidget"
+cp "$(swift build "${options[@]}" --show-bin-path)/PowerBar" "$app/Contents/MacOS/PowerBar"
 
 cat > "$app/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <key>CFBundleExecutable</key><string>PowerWidget</string>
-    <key>CFBundleIdentifier</key><string>local.powerwidget</string>
-    <key>CFBundleName</key><string>Power Widget</string>
+    <key>CFBundleExecutable</key><string>PowerBar</string>
+    <key>CFBundleIdentifier</key><string>io.github.mcavoyconor.powerbar</string>
+    <key>CFBundleName</key><string>Power Bar</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>1.0</string>
     <key>CFBundleVersion</key><string>1</string>

@@ -66,7 +66,7 @@ struct MenuBarPanel: View {
                     NSApplication.shared.activate()
                     openSettings()
                 }
-                PanelButton(title: "Quit Power Widget") { NSApplication.shared.terminate(nil) }
+                PanelButton(title: "Quit Power Bar") { NSApplication.shared.terminate(nil) }
             }
         }
         .padding(.horizontal, 14)
