@@ -27,7 +27,8 @@ changes.
 
 Below that, two graphs show what the Mac has been using and the battery level over
 the same time. Point at either one to read both at any moment. The battery graph is
-green while charging, orange while draining and red while draining at 20% or below.
+orange while draining, red while draining at 20% or below, and green the rest of the
+time, including when full or at a charge limit.
 
 In Settings you can choose how often the watts update, from every second (the
 default) to every 30 seconds. Longer gaps use less power. You can also turn each
@@ -47,12 +48,29 @@ and other accessories that macOS reports. A ring turns red at 20% or below, and 
 bolt means it is charging. Point at one for its full name and the level of each
 AirPod. You can turn them off in Settings.
 
+## Uninstall
+
+Quit the app and drag it from Applications to the Bin. To remove its saved history
+and settings too:
+
+```bash
+rm -r ~/Library/Application\ Support/Power\ Widget
+```
+
+```bash
+defaults delete local.powerwidget
+```
+
 ## Develop in VS Code
 
 - **Cmd+Shift+B** rebuilds the app and reopens it with your changes.
 - **F5** runs it in the debugger, with breakpoints. This needs the Swift
   extension. Close any other copy of the app first.
-- `./build.sh test` in the terminal runs the tests.
+- `./build.sh test` in the terminal runs the tests, which are in `Tests`. Plain
+  `swift test` only works with Xcode, because it can't find Swift Testing in the
+  Command Line Tools.
+- `./build.sh` on its own builds the app in `~/Library/Caches/Power Widget Build`
+  without opening it.
 
 ## How it works
 
@@ -69,12 +87,14 @@ AirPod. You can turn them off in Settings.
   back to being for a full charge.
 - `DeviceReader.swift` reads accessory batteries from the same macOS list that
   `pmset -g accps` prints, and `DeviceRings.swift` draws them. That call is
-  undocumented too. If it goes away, the rings are hidden.
+  undocumented too. If it goes away, the rings are hidden. It is only used while the
+  panel is open with Devices turned on.
 - `PowerMonitor.swift` takes readings at the chosen interval and shares them with
   `MenuBarView.swift` (the menu bar item and its panel). `PowerText.swift` holds
-  the panel's wording.
+  the panel's wording, and `WindowVisibility.swift` tells the panel when it opens and
+  closes, so it does nothing while closed.
 - `PowerHistory.swift` keeps every reading from the last hour and a day of minute
   averages, and `HistoryFile.swift` saves the averages. `HistoryGraphs.swift` works
   out what the graphs show, and `HistoryPlot.swift` draws each one.
-- `AppSettings.swift` lists every setting with its default, and `SettingsView.swift`
-  is the window that changes them.
+- `PowerWidgetApp.swift` is where the app starts. `AppSettings.swift` lists every
+  setting with its default, and `SettingsView.swift` is the window that changes them.
