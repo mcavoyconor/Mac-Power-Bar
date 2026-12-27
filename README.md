@@ -76,3 +76,5 @@ AirPod. You can turn them off in Settings.
 - `PowerHistory.swift` keeps every reading from the last hour and a day of minute
   averages, `HistoryFile.swift` saves the averages, and `HistoryGraphs.swift` draws
   them.
+- `AppSettings.swift` lists every setting with its default, and `SettingsView.swift`
+  is the window that changes them.

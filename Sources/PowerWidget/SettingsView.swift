@@ -2,10 +2,10 @@ import SwiftUI
 
 struct SettingsView: View {
     @ObservedObject var monitor: PowerMonitor
-    @AppStorage(GraphRange.storageKey) private var graphRange = GraphRange.tenMinutes
-    @AppStorage(GraphVisibility.powerKey) private var showsPowerGraph = true
-    @AppStorage(GraphVisibility.batteryKey) private var showsBatteryGraph = true
-    @AppStorage(DeviceRings.visibilityKey) private var showsDevices = true
+    @AppStorage(AppSettings.graphRange) private var graphRange
+    @AppStorage(AppSettings.showsPowerGraph) private var showsPowerGraph
+    @AppStorage(AppSettings.showsBatteryGraph) private var showsBatteryGraph
+    @AppStorage(AppSettings.showsDevices) private var showsDevices
 
     var body: some View {
         Form {

@@ -19,9 +19,9 @@ struct MenuBarLabel: View {
 struct MenuBarPanel: View {
     /// Not observed: that would redraw the graphs even while the panel is closed.
     let monitor: PowerMonitor
-    @AppStorage(GraphVisibility.powerKey) private var showsPowerGraph = true
-    @AppStorage(GraphVisibility.batteryKey) private var showsBatteryGraph = true
-    @AppStorage(DeviceRings.visibilityKey) private var showsDevices = true
+    @AppStorage(AppSettings.showsPowerGraph) private var showsPowerGraph
+    @AppStorage(AppSettings.showsBatteryGraph) private var showsBatteryGraph
+    @AppStorage(AppSettings.showsDevices) private var showsDevices
     @State private var isOpen = false
     @State private var reading = PowerReading()
     @State private var history = PowerHistory()

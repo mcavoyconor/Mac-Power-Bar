@@ -5,7 +5,6 @@ import Foundation
 @MainActor
 final class PowerMonitor: ObservableObject {
     static let intervalChoices: [Double] = [1, 2, 5, 10, 30]
-    private static let intervalKey = "updateInterval"
 
     @Published private(set) var reading = PowerReading()
     /// Not published itself: it only ever changes along with `reading`.
@@ -16,7 +15,7 @@ final class PowerMonitor: ObservableObject {
     /// Seconds between readings. Remembered between launches.
     @Published var interval: Double {
         didSet {
-            UserDefaults.standard.set(interval, forKey: Self.intervalKey)
+            UserDefaults.standard.set(interval, forKey: AppSettings.updateInterval.key)
             startTimer()
         }
     }
@@ -35,8 +34,8 @@ final class PowerMonitor: ObservableObject {
 
         history = PowerHistory(minutes: historyFile.load())
 
-        let saved = UserDefaults.standard.double(forKey: Self.intervalKey)
-        interval = Self.intervalChoices.contains(saved) ? saved : 1
+        let saved = UserDefaults.standard.double(forKey: AppSettings.updateInterval.key)
+        interval = Self.intervalChoices.contains(saved) ? saved : AppSettings.updateInterval.defaultValue
         startTimer()
     }
 

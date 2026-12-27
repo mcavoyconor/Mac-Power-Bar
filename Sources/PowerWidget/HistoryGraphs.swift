@@ -6,8 +6,6 @@ enum GraphRange: Int, CaseIterable {
     case oneHour = 60
     case oneDay = 1440
 
-    static let storageKey = "graphMinutes"
-
     var seconds: TimeInterval { TimeInterval(rawValue * 60) }
 
     /// How many seconds each point drawn is averaged over, or nil to draw every
@@ -21,12 +19,6 @@ enum GraphRange: Int, CaseIterable {
         case .oneDay: "24 hours"
         }
     }
-}
-
-/// Whether each graph is shown. Chosen in Settings.
-enum GraphVisibility {
-    static let powerKey = "showPowerGraph"
-    static let batteryKey = "showBatteryGraph"
 }
 
 /// Colours for the battery graph.
@@ -50,9 +42,9 @@ private enum BatteryState {
 /// Pointing at either graph reads out both. Either can be turned off.
 struct HistoryGraphs: View {
     let history: PowerHistory
-    @AppStorage(GraphRange.storageKey) private var range = GraphRange.tenMinutes
-    @AppStorage(GraphVisibility.powerKey) private var showsPower = true
-    @AppStorage(GraphVisibility.batteryKey) private var showsBattery = true
+    @AppStorage(AppSettings.graphRange) private var range
+    @AppStorage(AppSettings.showsPowerGraph) private var showsPower
+    @AppStorage(AppSettings.showsBatteryGraph) private var showsBattery
 
     // Preparing the graphs is the slow part, so the pointer is followed in
     // `HoverableGraphs` instead. Otherwise each movement would do all this again.
