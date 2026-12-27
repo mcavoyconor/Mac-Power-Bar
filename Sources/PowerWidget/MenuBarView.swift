@@ -85,7 +85,7 @@ struct MenuBarPanel: View {
     private func show(_ newReading: PowerReading) {
         reading = newReading
         history = monitor.history
-        devices = monitor.devices
+        devices = showsDevices ? monitor.readDevices() : []
     }
 }
 

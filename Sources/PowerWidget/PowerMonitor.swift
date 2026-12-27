@@ -9,8 +9,6 @@ final class PowerMonitor: ObservableObject {
     @Published private(set) var reading = PowerReading()
     /// Not published itself: it only ever changes along with `reading`.
     private(set) var history: PowerHistory
-    /// Accessories in range. Not published either, for the same reason.
-    private(set) var devices: [DeviceBattery] = []
 
     /// Seconds between readings. Remembered between launches.
     @Published var interval: Double {
@@ -49,8 +47,13 @@ final class PowerMonitor: ObservableObject {
                 historyFile.add(minute, history: history.minutes)
             }
         }
-        devices = deviceReader.read()
         reading = newReading
+    }
+
+    /// Accessories in range. Read only when asked, because nothing needs them while
+    /// the panel is closed.
+    func readDevices() -> [DeviceBattery] {
+        deviceReader.read()
     }
 
     private func startTimer() {
