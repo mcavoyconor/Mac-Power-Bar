@@ -45,6 +45,20 @@ struct PowerHistoryTests {
     }
 }
 
+struct GraphRangeTests {
+    @Test func averagesAnHourWithoutLosingItsPeak() throws {
+        let step = try #require(GraphRange.oneHour.averagingStep)
+        let samples = (0..<3600).map { sample(at: TimeInterval($0), watts: $0 == 1800 ? 90 : 10) }
+        let drawn = samples.averaged(every: step)
+        #expect(drawn.count == 240)
+        #expect(drawn.map(\.peakWatts).max() == 90)
+    }
+
+    @Test func drawsEveryReadingOverTenMinutes() {
+        #expect(GraphRange.tenMinutes.averagingStep == nil)
+    }
+}
+
 /// Each test gets its own temporary folder.
 final class HistoryFileTests {
     private let folder = FileManager.default.temporaryDirectory.appending(path: "PowerWidgetTests-\(UUID().uuidString)")

@@ -34,9 +34,9 @@ default) to every 30 seconds. Longer gaps use less power. You can also turn each
 graph on or off, and choose how far back they go: 10 minutes, 1 hour or 24 hours.
 History is still saved while the graphs are off.
 
-Over 24 hours the lines are averages, with a paler area up to the highest reading.
-Readings only happen while the app is open and the Mac is awake, so there are gaps
-for other times. One average a minute is saved in
+Over 1 hour and 24 hours the lines are averages, with a paler area up to the highest
+reading. Readings only happen while the app is open and the Mac is awake, so there
+are gaps for other times. One average a minute is saved in
 `~/Library/Application Support/Power Widget/history.csv`, and old ones are deleted
 after a day or two.
 
